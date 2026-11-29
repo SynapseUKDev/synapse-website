@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate, useOutletContext } from 'react-router-dom'
-import { LuArrowLeft } from 'react-icons/lu'
+import { LuArrowLeft, LuUpload } from 'react-icons/lu'
+import FlashcardsHero from '../flashcards-v2/FlashcardsHero'
 import TopicPicker from '../flashcards-v2/TopicPicker'
 import StudySession from '../flashcards-v2/StudySession'
 import ManageTopic from '../flashcards-v2/ManageTopic'
@@ -113,10 +114,8 @@ export default function FlashcardsV2() {
     return (
       <div className="fc-page fc2-page">
         {back}
-        <div className="fc-page__card fc2-page-card">
-          <header className="fc2-header">
-            <h1 className="fc2-header__title">Flashcards</h1>
-          </header>
+        <div className="fc-page__card fc2-page-card fcm">
+          <FlashcardsHero />
           <div className="fc2-picker__state" role="status">
             <p>Our new flashcards are coming soon. Check back shortly!</p>
           </div>
@@ -125,10 +124,12 @@ export default function FlashcardsV2() {
     )
   }
 
+  const onMenu = !session && !(managing && admin)
+
   return (
     <div className="fc-page fc2-page">
       {back}
-      <div className="fc-page__card fc2-page-card">
+      <div className={`fc-page__card fc2-page-card${onMenu ? ' fcm' : ''}`}>
         {managing && admin && !session ? (
           <ManageTopic
             key={managing.id}
@@ -150,15 +151,17 @@ export default function FlashcardsV2() {
           />
         ) : (
           <>
-            <header className="fc2-header">
-              <h1 className="fc2-header__title">Flashcards</h1>
-              {admin && <p className="fc2-header__beta">Admin view — includes approved cards that are not live yet</p>}
-              {admin && (
-                <button type="button" className="admin-btn-issue fc2-push-all" onClick={() => setPushingAll(true)}>
-                  Push all approved live
-                </button>
-              )}
-            </header>
+            <FlashcardsHero
+              note={admin ? 'Admin view — includes approved cards that are not live yet' : null}
+              action={
+                admin && (
+                  <button type="button" className="fcm-hero__action" onClick={() => setPushingAll(true)}>
+                    <LuUpload size={18} aria-hidden="true" />
+                    Push all approved live
+                  </button>
+                )
+              }
+            />
             <TopicPicker
               topics={topics}
               onRetry={retryTopics}

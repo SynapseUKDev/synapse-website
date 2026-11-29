@@ -211,7 +211,8 @@ describe('modes', () => {
     expect(screen.getByRole('button', { name: /Start/ })).toBeDisabled() // the hidden Gout selection does not count
 
     fireEvent.click(screen.getByRole('checkbox', { name: /Lupus/ }))
-    expect(screen.getByRole('button', { name: /Start · 4 due/ })).toBeEnabled()
+    expect(screen.getByText('4 cards due')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Start studying/ })).toBeEnabled()
     fireEvent.click(screen.getByRole('button', { name: /Start/ }))
     await waitFor(() => expect(m.callsTo('/flashcards/v2/srs/due')).toHaveLength(1))
     expect(m.callsTo('/flashcards/v2/srs/due')[0].url.searchParams.get('topic_id')).toBe('t2')
@@ -249,6 +250,60 @@ describe('modes', () => {
     fireEvent.click(screen.getByRole('button', { name: /Start/ }))
     await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(/could not start/i))
     expect(screen.getByRole('checkbox', { name: /Gout/ })).toBeChecked()
+  })
+})
+
+describe('search, sort and filter', () => {
+  const TWO_SPECIALTIES = {
+    specialties: [
+      LEARNER_TOPICS.specialties[0],
+      { id: 's2', name: 'Cardiology', topics: [{ id: 't3', name: 'Angina', cardCount: 2 }] },
+    ],
+  }
+  const twoSpecialties = () => api({ '/flashcards/v2/topics': () => [200, TWO_SPECIALTIES] })
+  const specialtyNames = () =>
+    screen.getAllByRole('button', { expanded: false }).flatMap((b) => b.textContent.match(/Cardiology|Rheumatology/) ?? [])
+
+  test('search lists matching topics opened, and a hidden selection still counts', async () => {
+    twoSpecialties()
+    renderPage(LEARNER)
+    await selectGout()
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Search topics' }), { target: { value: 'angi' } })
+    expect(screen.getByRole('checkbox', { name: /Angina/ })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Rheumatology/ })).toBeNull()
+    expect(screen.getByText('1 topic selected')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Start studying/ })).toBeEnabled()
+  })
+
+  test('a search with no match says so, and Clear brings the list back', async () => {
+    twoSpecialties()
+    renderPage(LEARNER)
+    fireEvent.change(await screen.findByRole('searchbox', { name: 'Search topics' }), { target: { value: 'zzz' } })
+    expect(screen.getByText(/No topics match/)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Clear' }))
+    expect(screen.getByRole('button', { name: /Cardiology/ })).toBeInTheDocument()
+  })
+
+  test('sort Z–A reverses the specialties', async () => {
+    twoSpecialties()
+    renderPage(LEARNER)
+    await screen.findByRole('button', { name: /Cardiology/ })
+    expect(specialtyNames()).toEqual(['Cardiology', 'Rheumatology'])
+    fireEvent.change(screen.getByRole('combobox', { name: 'Sort specialties' }), { target: { value: 'za' } })
+    expect(specialtyNames()).toEqual(['Rheumatology', 'Cardiology'])
+  })
+
+  test('the Selected filter lists only selected topics; learners get no admin filter', async () => {
+    twoSpecialties()
+    renderPage(LEARNER)
+    await selectGout()
+    fireEvent.click(screen.getByRole('button', { name: 'Filter' }))
+    expect(screen.queryByRole('checkbox', { name: /not live/ })).toBeNull()
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Selected topics only' }))
+    expect(screen.queryByRole('button', { name: /Cardiology/ })).toBeNull()
+    expect(screen.queryByRole('checkbox', { name: /Lupus/ })).toBeNull()
+    expect(screen.getByRole('checkbox', { name: /Gout/ })).toBeChecked()
+    expect(screen.getByRole('button', { name: 'Filter, 1 active' })).toBeInTheDocument()
   })
 })
 

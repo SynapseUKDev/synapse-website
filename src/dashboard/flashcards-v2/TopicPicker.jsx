@@ -1,29 +1,40 @@
 import { useMemo, useState } from 'react'
-import { LuChevronDown, LuChevronRight, LuPlay } from 'react-icons/lu'
+import { LuArrowUpDown, LuChevronDown, LuChevronRight, LuPlay, LuSearch } from 'react-icons/lu'
 import { MAX_NEW_CARDS, MODES } from './buildDeck'
+import FilterMenu from './FilterMenu'
+import ModeCards from './ModeCards'
+import { SORT_OPTIONS, SORTS, viewSpecialties } from './pickerView'
+import { specialtyIcon } from './specialtyIcons'
+import './FlashcardsMenu.css'
 
-// Specialty → topic tree from GET /flashcards/v2/topics, multi-select, Due / New / Free modes.
+// Flashcards menu: Due / New / Free mode cards, then the specialty → topic tree from
+// GET /flashcards/v2/topics with search, sort, filters and multi-select.
 // Learner topics carry cardCount (live cards); admin preview topics carry liveCount and approvedCount
 // (approved = validated and not live yet), so an admin studies live + approved cards.
 // In Due mode, when the container knows the due count per topic (dueByTopic), only topics with due
-// cards are listed, each with its due count.
+// cards are listed, each with its due count. Search and filters only narrow what is listed: a
+// selected topic they hide still counts towards the session; a topic the mode hides does not.
 // Presentational: the container owns loading the topics and building the deck.
 
-const MODE_TABS = [
-  { mode: MODES.DUE, label: 'Due', hint: 'Cards scheduled for review now.' },
-  { mode: MODES.NEW, label: 'New', hint: `Cards you have not seen yet (up to ${MAX_NEW_CARDS}).` },
-  { mode: MODES.FREE, label: 'Free study', hint: 'Every card in the selected topics; ratings still count.' },
-]
+const FILTER = { SELECTED: 'selected', DUE: 'due', NOT_LIVE: 'notLive' }
 
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`
 const live = (t) => t.liveCount ?? t.cardCount ?? 0
 const approved = (t) => live(t) + (t.approvedCount ?? 0) // approvedCount is the not-live part
-const studyCards = (t) => (t.cardCount ?? approved(t))
+const studyCards = (t) => t.cardCount ?? approved(t)
 
-function startLabel(mode, cardCount, dueKnown) {
-  if (mode === MODES.DUE) return dueKnown ? `Start · ${cardCount} due` : 'Start due review'
-  if (mode === MODES.NEW) return `Start · up to ${Math.min(cardCount, MAX_NEW_CARDS)} new`
-  return `Start · ${plural(cardCount, 'card')}`
+function sessionHint(mode, topicCount, cardCount, dueKnown) {
+  if (!topicCount) return 'Select one or more topics to start a study session'
+  if (mode === MODES.DUE) return dueKnown ? `${plural(cardCount, 'card')} due` : 'Cards due in the selected topics'
+  if (mode === MODES.NEW) return `Up to ${plural(Math.min(cardCount, MAX_NEW_CARDS), 'new card')}`
+  return `${plural(cardCount, 'card')} to study`
+}
+
+const toggled = (set, id) => {
+  const next = new Set(set)
+  if (next.has(id)) next.delete(id)
+  else next.add(id)
+  return next
 }
 
 export default function TopicPicker({
@@ -40,29 +51,53 @@ export default function TopicPicker({
 }) {
   const [mode, setMode] = useState(MODES.FREE)
   const [expanded, setExpanded] = useState(() => new Set())
+  const [closedInSearch, setClosedInSearch] = useState(() => new Set()) // search-opened specialties the user closed
   const [selected, setSelected] = useState(() => new Set())
+  const [query, setQuery] = useState('')
+  const [sort, setSort] = useState(SORTS.AZ)
+  const [filters, setFilters] = useState(() => new Set())
 
   const allSpecialties = useMemo(() => topics.specialties ?? [], [topics.specialties])
-  const dueFiltered = mode === MODES.DUE && dueByTopic instanceof Map
+  const dueKnown = dueByTopic instanceof Map
+  const dueFiltered = mode === MODES.DUE && dueKnown
   const dueOf = (t) => dueByTopic?.get(t.id) ?? 0
-  const specialties = useMemo(() => {
-    if (!dueFiltered) return allSpecialties
-    return allSpecialties
-      .map((sp) => ({ ...sp, topics: sp.topics.filter((t) => (dueByTopic.get(t.id) ?? 0) > 0) }))
-      .filter((sp) => sp.topics.length > 0)
-  }, [allSpecialties, dueFiltered, dueByTopic])
-  // Only topics listed in the current mode count towards the selection and the session.
+
+  // What the mode offers: only these topics count towards the selection and the session.
+  const eligible = useMemo(
+    () =>
+      viewSpecialties(allSpecialties, { keepTopic: dueFiltered ? (t) => (dueByTopic.get(t.id) ?? 0) > 0 : null }),
+    [allSpecialties, dueFiltered, dueByTopic],
+  )
+
+  const filterOptions = useMemo(() => {
+    const options = [{ key: FILTER.SELECTED, label: 'Selected topics only' }]
+    if (dueKnown && mode !== MODES.DUE) options.push({ key: FILTER.DUE, label: 'Topics with due cards' })
+    if (admin) options.push({ key: FILTER.NOT_LIVE, label: 'Topics with cards not live yet' })
+    return options
+  }, [dueKnown, mode, admin])
+
+  // What is listed: the eligible topics after search, filters and sort.
+  const listed = useMemo(() => {
+    const on = (key) => filters.has(key) && filterOptions.some((o) => o.key === key)
+    const tests = []
+    if (on(FILTER.SELECTED)) tests.push((t) => selected.has(t.id))
+    if (on(FILTER.DUE)) tests.push((t) => (dueByTopic.get(t.id) ?? 0) > 0)
+    if (on(FILTER.NOT_LIVE)) tests.push((t) => (t.approvedCount ?? 0) > 0)
+    const keepTopic = tests.length ? (t) => tests.every((test) => test(t)) : null
+    return viewSpecialties(eligible, { query, sort, keepTopic })
+  }, [eligible, query, sort, filters, filterOptions, selected, dueByTopic])
+
   const shownSelected = useMemo(() => {
     const ids = []
-    for (const sp of specialties) for (const t of sp.topics) if (selected.has(t.id)) ids.push(t.id)
+    for (const sp of eligible) for (const t of sp.topics) if (selected.has(t.id)) ids.push(t.id)
     return ids
-  }, [specialties, selected])
+  }, [eligible, selected])
   const selectedCards = useMemo(() => {
     let n = 0
-    for (const sp of specialties)
+    for (const sp of eligible)
       for (const t of sp.topics) if (selected.has(t.id)) n += dueFiltered ? dueByTopic.get(t.id) ?? 0 : studyCards(t)
     return n
-  }, [specialties, selected, dueFiltered, dueByTopic])
+  }, [eligible, selected, dueFiltered, dueByTopic])
 
   if (topics.status === 'loading') {
     return (
@@ -92,120 +127,155 @@ export default function TopicPicker({
     )
   }
 
-  const toggle = (setter, id) =>
-    setter((s) => {
-      const n = new Set(s)
-      if (n.has(id)) n.delete(id)
-      else n.add(id)
-      return n
-    })
+  const searching = query.trim() !== ''
+  const isOpen = (sp) => (searching && sp.narrowed ? !closedInSearch.has(sp.id) : expanded.has(sp.id))
+  function toggleOpen(sp) {
+    if (searching && sp.narrowed) setClosedInSearch((s) => toggled(s, sp.id))
+    else setExpanded((s) => toggled(s, sp.id))
+  }
+  function changeQuery(value) {
+    setQuery(value)
+    setClosedInSearch(new Set())
+  }
   function toggleSpecialty(sp) {
     const ids = sp.topics.map((t) => t.id)
     const all = ids.every((id) => selected.has(id))
     setSelected((s) => {
-      const n = new Set(s)
+      const next = new Set(s)
       for (const id of ids) {
-        if (all) n.delete(id)
-        else n.add(id)
+        if (all) next.delete(id)
+        else next.add(id)
       }
-      return n
+      return next
     })
   }
+  function clearNarrowing() {
+    changeQuery('')
+    setFilters(new Set())
+  }
 
-  const activeHint = MODE_TABS.find((t) => t.mode === mode)?.hint
   const canStart = shownSelected.length > 0 && !starting
 
   return (
-    <div className="fc2-picker">
-      <div className="fc-mode-tabs" role="tablist" aria-label="Study mode">
-        {MODE_TABS.map((t) => (
-          <button
-            key={t.mode}
-            type="button"
-            role="tab"
-            aria-selected={mode === t.mode}
-            aria-controls="fc2-picker-panel"
-            className={`fc-mode-tab${mode === t.mode ? ' fc-mode-tab--active' : ''}`}
-            onClick={() => setMode(t.mode)}
-          >
-            {t.label}
-            {t.mode === MODES.DUE && dueCount > 0 && <span className="fc-mode-tab__badge">{dueCount}</span>}
-          </button>
-        ))}
-      </div>
+    <div className="fcm-picker">
+      <ModeCards mode={mode} onChange={setMode} dueCount={dueCount} />
 
       <div id="fc2-picker-panel" role="tabpanel" aria-label="Topics">
-        <p className="fc2-picker__hint">{activeHint}</p>
+        <div className="fcm-toolbar">
+          <label className="fcm-search">
+            <LuSearch size={18} aria-hidden="true" />
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => changeQuery(e.target.value)}
+              placeholder="Search topics..."
+              aria-label="Search topics"
+            />
+          </label>
+          <label className="fcm-control fcm-sort">
+            <LuArrowUpDown size={16} aria-hidden="true" />
+            <select value={sort} onChange={(e) => setSort(e.target.value)} aria-label="Sort specialties">
+              {SORT_OPTIONS.map((o) => (
+                <option key={o.value} value={o.value}>
+                  {o.label}
+                </option>
+              ))}
+            </select>
+            <LuChevronDown size={16} aria-hidden="true" />
+          </label>
+          <FilterMenu
+            options={filterOptions}
+            active={filters}
+            onToggle={(key) => setFilters((s) => toggled(s, key))}
+            onClear={() => setFilters(new Set())}
+          />
+        </div>
 
-        {dueFiltered && !specialties.length && (
+        {dueFiltered && !eligible.length && (
           <p role="status" className="fc2-notice">
-            Nothing is due right now. Try New or Free study.
+            Nothing is due right now. Try New cards or Free study.
           </p>
         )}
-        <ul className="fc2-tree">
-          {specialties.map((sp) => {
-            const open = expanded.has(sp.id)
-            const ids = sp.topics.map((t) => t.id)
-            const nSel = ids.filter((id) => selected.has(id)).length
-            return (
-              <li key={sp.id} className="fc2-tree__specialty">
-                <div className="fc2-tree__row fc2-tree__row--specialty">
-                  <button
-                    type="button"
-                    className="fc2-tree__toggle"
-                    onClick={() => toggle(setExpanded, sp.id)}
-                    aria-expanded={open}
-                  >
-                    {open ? <LuChevronDown size={16} aria-hidden="true" /> : <LuChevronRight size={16} aria-hidden="true" />}
-                    <span>{sp.name}</span>
-                    <span className="fc2-tree__count">{plural(sp.topics.length, 'topic')}</span>
-                  </button>
-                  <label className="fc2-tree__check">
-                    <input
-                      type="checkbox"
-                      checked={nSel === ids.length}
-                      ref={(el) => {
-                        if (el) el.indeterminate = nSel > 0 && nSel < ids.length
-                      }}
-                      onChange={() => toggleSpecialty(sp)}
-                      aria-label={`Select all topics in ${sp.name}`}
-                    />
-                    all
-                  </label>
-                </div>
-                {open && (
-                  <ul className="fc2-tree__topics">
-                    {sp.topics.map((t) => (
-                      <li key={t.id} className="fc2-tree__topicitem">
-                        <label className="fc2-tree__row fc2-tree__row--topic">
-                          <input type="checkbox" checked={selected.has(t.id)} onChange={() => toggle(setSelected, t.id)} />
-                          <span className="fc2-tree__topic">{t.name}</span>
-                          <span className="fc2-tree__count">
-                            {dueFiltered
-                              ? `${dueOf(t)} due`
-                              : admin
-                                ? `Live ${live(t)} / Approved ${approved(t)}`
-                                : plural(t.cardCount ?? 0, 'card')}
-                          </span>
-                        </label>
-                        {admin && onManage && (
-                          <button
-                            type="button"
-                            className="fc2-btn fc2-manage-btn"
-                            aria-label={`Manage ${t.name}`}
-                            onClick={() => onManage({ id: t.id, name: t.name })}
-                          >
-                            Manage
-                          </button>
-                        )}
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </li>
-            )
-          })}
-        </ul>
+        {eligible.length > 0 && !listed.length && (
+          <p role="status" className="fc2-notice fcm-nomatch">
+            No topics match your search or filters.
+            <button type="button" className="fcm-link" onClick={clearNarrowing}>
+              Clear
+            </button>
+          </p>
+        )}
+
+        {listed.length > 0 && (
+          <ul className="fcm-list">
+            {listed.map((sp) => {
+              const open = isOpen(sp)
+              const ids = sp.topics.map((t) => t.id)
+              const nSel = ids.filter((id) => selected.has(id)).length
+              const { Icon, tone } = specialtyIcon(sp.name)
+              return (
+                <li key={sp.id} className="fcm-spec">
+                  <div className="fcm-spec__row">
+                    <button type="button" className="fcm-spec__toggle" onClick={() => toggleOpen(sp)} aria-expanded={open}>
+                      <LuChevronRight className="fcm-spec__chev" size={18} aria-hidden="true" />
+                      <span className="fcm-spec__icon" style={{ '--tone': tone }}>
+                        <Icon aria-hidden="true" />
+                      </span>
+                      <span className="fcm-spec__label">
+                        <span className="fcm-spec__name">{sp.name}</span>
+                        <span className="fcm-spec__count">{plural(sp.topics.length, 'topic')}</span>
+                      </span>
+                    </button>
+                    <label className="fcm-check">
+                      <input
+                        type="checkbox"
+                        checked={nSel === ids.length}
+                        ref={(el) => {
+                          if (el) el.indeterminate = nSel > 0 && nSel < ids.length
+                        }}
+                        onChange={() => toggleSpecialty(sp)}
+                        aria-label={`Select all topics in ${sp.name}`}
+                      />
+                      <span className="fcm-check__text">Select all</span>
+                    </label>
+                  </div>
+                  {open && (
+                    <ul className="fcm-topics">
+                      {sp.topics.map((t) => (
+                        <li key={t.id} className="fcm-topic">
+                          <label className="fcm-topic__label">
+                            <input
+                              type="checkbox"
+                              checked={selected.has(t.id)}
+                              onChange={() => setSelected((s) => toggled(s, t.id))}
+                            />
+                            <span className="fcm-topic__name">{t.name}</span>
+                            <span className="fcm-topic__count">
+                              {dueFiltered
+                                ? `${dueOf(t)} due`
+                                : admin
+                                  ? `Live ${live(t)} / Approved ${approved(t)}`
+                                  : plural(t.cardCount ?? 0, 'card')}
+                            </span>
+                          </label>
+                          {admin && onManage && (
+                            <button
+                              type="button"
+                              className="fcm-manage"
+                              aria-label={`Manage ${t.name}`}
+                              onClick={() => onManage({ id: t.id, name: t.name })}
+                            >
+                              Manage
+                            </button>
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </li>
+              )
+            })}
+          </ul>
+        )}
       </div>
 
       {startError && (
@@ -219,18 +289,12 @@ export default function TopicPicker({
         </p>
       )}
 
-      <div className="fc2-picker__footer">
-        <span className="fc2-picker__selection">
-          {shownSelected.length ? `${plural(shownSelected.length, 'topic')} selected` : 'Select at least one topic'}
-        </span>
-        <button
-          type="button"
-          className="fc-picker__start fc2-start"
-          disabled={!canStart}
-          onClick={() => onStart(mode, shownSelected)}
-        >
+      <div className="fcm-footer">
+        <strong className="fcm-footer__count">{plural(shownSelected.length, 'topic')} selected</strong>
+        <span className="fcm-footer__hint">{sessionHint(mode, shownSelected.length, selectedCards, dueFiltered)}</span>
+        <button type="button" className="fcm-start" disabled={!canStart} onClick={() => onStart(mode, shownSelected)}>
           <LuPlay size={18} aria-hidden="true" />
-          {starting ? 'Preparing…' : startLabel(mode, selectedCards, dueFiltered)}
+          {starting ? 'Preparing…' : 'Start studying'}
         </button>
       </div>
     </div>

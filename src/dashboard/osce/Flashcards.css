@@ -1997,19 +1997,6 @@ html[data-theme="dark"] .fc-mode-panel--inline {
 .fc2-qa--media_pending  { color: #1d4ed8; border-color: #60a5fa; }
 .fc2-qa--rejected       { color: #b91c1c; border-color: #f87171; }
 
-.fc2-tree { display: flex; flex-direction: column; gap: 6px; margin: 12px 0 18px; }
-.fc2-tree__row { display: flex; align-items: center; gap: 10px; }
-.fc2-tree__row--specialty { justify-content: space-between; }
-.fc2-tree__row--topic { padding: 6px 8px 6px 28px; border-radius: 8px; cursor: pointer; }
-.fc2-tree__row--topic:hover { background: rgba(0, 0, 0, 0.03); }
-.fc2-tree__toggle {
-  display: inline-flex; align-items: center; gap: 8px;
-  background: none; border: 0; padding: 6px 4px; cursor: pointer;
-  font-weight: 700; color: inherit; font-size: 0.98rem;
-}
-.fc2-tree__topic { flex: 1; }
-.fc2-tree__count { font-size: 12px; color: var(--syn-muted); }
-.fc2-tree__check { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--syn-muted); cursor: pointer; }
 
 /* ── Flashcards V2 study UI (src/dashboard/flashcards-v2) ─── */
 .fc2-page { box-sizing: border-box; max-width: 100%; }
@@ -2064,16 +2051,6 @@ html[data-theme="dark"] .fc-mode-panel--inline {
 
 /* Picker */
 .fc2-picker__state { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 32px 0; text-align: center; color: var(--syn-muted); }
-.fc2-picker__hint { margin: 0 0 8px; font-size: 13px; color: var(--syn-muted); }
-.fc2-tree, .fc2-tree__topics { list-style: none; padding: 0; margin: 0; }
-.fc2-tree { margin: 8px 0 16px; }
-.fc2-tree__row--topic { min-height: 44px; flex-wrap: wrap; }
-.fc2-tree__topic { min-width: 0; overflow-wrap: anywhere; }
-.fc2-tree__toggle { min-height: 44px; text-align: left; min-width: 0; flex: 1; }
-.fc2-tree__row--topic .fc2-qa { margin-bottom: 0; }
-.fc2-picker__footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
-.fc2-picker__selection { font-size: 13px; color: var(--syn-muted); }
-.fc2-start { margin-top: 0; max-width: 100%; }
 .fc2-alert { width: 100%; margin: 8px 0; padding: 10px 14px; border-radius: 12px; background: #fee2e2; color: #991b1b; font-weight: 600; }
 .fc2-notice { margin: 8px 0; padding: 10px 14px; border-radius: 12px; background: var(--surface-tint-cyan, #ecfeff); color: var(--syn-navy-700); }
 
@@ -2137,7 +2114,6 @@ html[data-theme="dark"] .fc2-card__answer { background: rgba(32,229,246,.06); bo
 @media (max-width: 600px) {
   .fc2-page-card { padding: 16px; border-radius: 16px; }
   .fc2-card__front, .fc2-card__answer { padding: 16px; }
-  .fc2-start { width: 100%; justify-content: center; padding: 0 16px; }
   .fc2-summary__actions .fc2-btn { flex: 1; }
 }
 
@@ -2149,21 +2125,10 @@ html[data-theme="dark"] .fc2-card__answer { background: rgba(32,229,246,.06); bo
 .fc2-card__credit-line a { color: inherit; text-decoration: underline; }
 
 /* Flashcards V2: admin Manage mode */
-.fc2-tree__topicitem { display: flex; align-items: center; gap: 8px; }
-.fc2-tree__topicitem > label { flex: 1; min-width: 0; }
-.fc2-manage-btn { min-height: 36px; padding: 4px 12px; font-size: 13px; }
-.fc2-push-all { margin-top: 8px; }
 .fc2-manage { display: flex; flex-direction: column; gap: 4px; }
 .fc2-manage-row { margin: 8px 0; }
 
 /* Flashcards V2: phones and tablets */
-.fc2-tree__count { white-space: nowrap; }
-/* Let the topic name keep a readable width; the live/approved count wraps below it instead. */
-.fc2-tree__topic { flex: 1 1 140px; }
-@media (max-width: 600px) {
-  .fc2-tree__row--topic { padding: 6px 4px 6px 8px; gap: 4px 10px; }
-  .fc2-tree__topicitem { gap: 6px; }
-}
 @media (max-width: 600px) {
   .fc2-page .fc-page__back { margin-bottom: 16px; }
   .fc2-card__front { min-height: 120px; }
