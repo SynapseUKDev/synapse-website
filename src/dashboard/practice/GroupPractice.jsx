@@ -1754,7 +1754,10 @@ export default function GroupPractice() {
                             <div className="progress-stat__label">Avg Time</div>
                           </div>
                         </div>
-                        <div className="progress__bar" style={{ marginTop: 12 }}><div className="progress__fill" style={{ width: `${Math.round((revealedAnswered / questions.length) * 100)}%` }} /></div>
+                        <div className="progress__bar progress__bar--split" style={{ marginTop: 12 }} aria-hidden>
+                          <div className="progress__seg progress__seg--correct" style={{ width: `${questions.length ? (revealedCorrect / questions.length) * 100 : 0}%` }} />
+                          <div className="progress__seg progress__seg--incorrect" style={{ width: `${questions.length ? (Math.max(0, revealedAnswered - revealedCorrect) / questions.length) * 100 : 0}%` }} />
+                        </div>
                       </>
                     )
                   })()}

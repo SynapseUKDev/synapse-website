@@ -975,6 +975,25 @@ html[data-theme='dark'] .option input[type='radio']:disabled {
   background: var(--syn-cyan);
 }
 
+/* Correct/incorrect split bar (matches the QBank specialty cards) */
+.progress__bar--split {
+  display: flex;
+}
+
+.progress__seg {
+  height: 100%;
+  min-width: 0;
+  transition: width 0.5s ease-out;
+}
+
+.progress__seg--correct {
+  background: linear-gradient(90deg, #22c55e 0%, #16a34a 100%);
+}
+
+.progress__seg--incorrect {
+  background: linear-gradient(90deg, #f87171 0%, #ef4444 100%);
+}
+
 .progress__stats {
   display: flex;
   gap: 18px;
@@ -1037,7 +1056,28 @@ html[data-theme='dark'] .option input[type='radio']:disabled {
 
 .explain {
   display: grid;
+  /* minmax(0, 1fr) stops the track growing to its widest child's min-content,
+     which pushed content past the card's clipped right edge on phones. */
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.explain > * {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.explain img,
+.explain table,
+.explain pre {
+  max-width: 100%;
+}
+
+.explain pre,
+.explain table {
+  overflow-x: auto;
 }
 
 .explain__section {
