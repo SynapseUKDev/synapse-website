@@ -8,7 +8,7 @@ import NotificationBell from '../notifications/NotificationBell'
 import './Sidebar.css'
 import { confirmNavigation } from '../navigationGuard'
 
-function Sidebar({ user, onLogout, unreadCount = 0, onOpenNotifications }) {
+function Sidebar({ user, features, onLogout, unreadCount = 0, onOpenNotifications }) {
   const [theme, setTheme] = useTheme()
   const isDark = theme === 'dark'
   // The label and icon name the destination, not the current state: clicking "Dark mode"
@@ -28,7 +28,7 @@ function Sidebar({ user, onLogout, unreadCount = 0, onOpenNotifications }) {
     }
   }, [location.pathname])
 
-  const menuItems = getDashboardNavItems(user)
+  const menuItems = getDashboardNavItems(user, features)
 
   const toggleSidebar = () => {
     setIsCollapsed(!isCollapsed)

@@ -7,12 +7,18 @@ import {
   LuStethoscope,
   LuTrendingUp,
   LuBuilding2,
+  LuPill,
 } from 'react-icons/lu'
+import { disabledNavIds, isFeatureEnabled } from '../../featureFlags/registry'
 
 /**
  * Single source of truth for dashboard primary nav (desktop sidebar + mobile menu).
+ *
+ * `features` is GET /me → features. Items covered by a disabled flag are dropped; a missing
+ * key falls back per lifecycle (new features hidden, established shown). PSA appears after
+ * Mock Exams only when features.psa is true.
  */
-export function getDashboardNavItems(user) {
+export function getDashboardNavItems(user, features) {
   const isAdmin = !!user?.is_admin || !!user?.capabilities?.is_admin || !!user?.capabilities?.can_access_admin
   const isReviewer = !!user?.capabilities?.can_review
 
@@ -20,7 +26,9 @@ export function getDashboardNavItems(user) {
   // themselves, so their Institution page sits in front of the usual nav.
   const isInstitutionAdmin = !!user?.capabilities?.is_institution_admin
 
-  return [
+  const hidden = disabledNavIds(features)
+
+  const items = [
     ...(isInstitutionAdmin
       ? [{ id: 'institution', label: 'Institution', icon: LuBuilding2, to: '/dashboard/institution' }]
       : []),
@@ -29,7 +37,9 @@ export function getDashboardNavItems(user) {
     { id: 'textbook', label: 'UKMLA Textbook', icon: LuBookOpen, to: '/dashboard/textbook' },
     { id: 'osce', label: 'OSCEs', icon: LuStethoscope, to: '/dashboard/osce' },
     { id: 'mock-exams', label: 'Mock Exams', icon: LuTimer, to: '/dashboard/mock-exams' },
+    ...(isFeatureEnabled(features, 'psa') ? [{ id: 'psa', label: 'PSA', icon: LuPill, to: '/dashboard/psa' }] : []),
     { id: 'analytics', label: 'Analytics', icon: LuTrendingUp, to: '/dashboard/analytics' },
     ...(isAdmin && !isReviewer ? [{ id: 'admin', label: 'Admin', icon: LuShield, to: '/dashboard/admin' }] : []),
   ]
+  return items.filter((item) => !hidden.has(item.id))
 }

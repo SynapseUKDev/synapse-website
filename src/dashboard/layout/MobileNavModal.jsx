@@ -37,10 +37,10 @@ const sheetEnter = {
   },
 }
 
-export default function MobileNavModal({ open, onClose, user, onLogout }) {
+export default function MobileNavModal({ open, onClose, user, features, onLogout }) {
   const navigate = useNavigate()
   const location = useLocation()
-  const menuItems = getDashboardNavItems(user)
+  const menuItems = getDashboardNavItems(user, features)
 
   useEffect(() => {
     if (!open) return

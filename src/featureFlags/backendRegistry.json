@@ -1,0 +1,94 @@
+{
+  "generated_from": "synapse-backend/src/featureFlags/registry.ts",
+  "flags": [
+    {
+      "key": "psa",
+      "lifecycle": "new",
+      "clientRoutes": [
+        "/dashboard/psa"
+      ],
+      "navIds": [
+        "psa"
+      ]
+    },
+    {
+      "key": "question_bank",
+      "lifecycle": "established",
+      "clientRoutes": [
+        "/dashboard/question-bank",
+        "/dashboard/study-sets"
+      ],
+      "navIds": [
+        "question-bank"
+      ]
+    },
+    {
+      "key": "group_study",
+      "lifecycle": "established",
+      "clientRoutes": [
+        "/dashboard/group-study",
+        "/dashboard/question-bank/group_setup",
+        "/dashboard/question-bank/group-practice",
+        "/dashboard/question-bank/group-leaderboard"
+      ],
+      "navIds": []
+    },
+    {
+      "key": "textbook",
+      "lifecycle": "established",
+      "clientRoutes": [
+        "/dashboard/textbook"
+      ],
+      "navIds": [
+        "textbook"
+      ]
+    },
+    {
+      "key": "osce",
+      "lifecycle": "established",
+      "clientRoutes": [
+        "/dashboard/osce"
+      ],
+      "navIds": [
+        "osce"
+      ]
+    },
+    {
+      "key": "mock_exams",
+      "lifecycle": "established",
+      "clientRoutes": [
+        "/dashboard/mock-exams"
+      ],
+      "navIds": [
+        "mock-exams"
+      ]
+    },
+    {
+      "key": "flashcards",
+      "lifecycle": "established",
+      "clientRoutes": [
+        "/dashboard/question-bank/flashcards",
+        "/dashboard/question-bank/flashcards-v1"
+      ],
+      "navIds": []
+    },
+    {
+      "key": "analytics",
+      "lifecycle": "established",
+      "clientRoutes": [
+        "/dashboard/analytics"
+      ],
+      "navIds": [
+        "analytics"
+      ]
+    },
+    {
+      "key": "study_reports",
+      "lifecycle": "established",
+      "clientRoutes": [
+        "/dashboard/analytics/report"
+      ],
+      "navIds": []
+    }
+  ]
+}

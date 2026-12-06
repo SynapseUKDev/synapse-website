@@ -635,3 +635,119 @@ html[data-theme="dark"] .admin-announcement-editor .w-md-editor-toolbar {
   gap: 12px;
   margin-bottom: 12px;
 }
+
+/* ---------- Feature flags (specs/001 US11) ---------- */
+.admin-flags__list {
+  display: grid;
+  gap: 14px;
+  margin-top: 12px;
+}
+.admin-flags__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.admin-flags__name {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.admin-flags__desc,
+.admin-flags__meta,
+.admin-flags__hint {
+  margin: 4px 0 0;
+  font-size: 13px;
+}
+.admin-flags__badge {
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--syn-border);
+}
+.admin-flags__badge--new {
+  border-color: var(--syn-gold);
+}
+.admin-flags__segmented {
+  display: inline-flex;
+  border: 1px solid var(--syn-border);
+  border-radius: 10px;
+  overflow: hidden;
+}
+.admin-flags__segmented button {
+  border: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  padding: 7px 12px;
+  cursor: pointer;
+}
+.admin-flags__segmented button + button {
+  border-left: 1px solid var(--syn-border);
+}
+.admin-flags__segmented button.is-active {
+  background: var(--syn-deep-navy);
+  color: #fff;
+}
+.admin-flags__segmented button.is-active.is-off {
+  background: #b91c1c;
+}
+.admin-flags__segmented button:focus-visible {
+  outline: 2px solid var(--admin-focus-ring);
+  outline-offset: -2px;
+}
+.admin-flags__segmented button:disabled {
+  opacity: 0.65;
+  cursor: progress;
+}
+.admin-flags__allowlist {
+  margin-top: 12px;
+}
+.admin-flags__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+.admin-flags__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--syn-border);
+}
+.admin-flags__chip button {
+  border: none;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  font-size: 15px;
+  line-height: 1;
+  padding: 0 2px;
+}
+.admin-flags__allowlist-row {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+  flex-wrap: wrap;
+}
+.admin-flags__allowlist-row input {
+  flex: 1 1 220px;
+  min-width: 0;
+  padding: 7px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--syn-border);
+  background: var(--surface-card);
+  color: inherit;
+  font: inherit;
+}

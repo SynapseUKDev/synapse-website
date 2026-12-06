@@ -13,6 +13,7 @@ import AdminStudyReports from './AdminStudyReports'
 import AdminAnnouncements from './AdminAnnouncements'
 import AdminFlashcardsV2 from './flashcards-v2/AdminFlashcardsV2'
 import AdminOsceIssues from './AdminOsceIssues'
+import AdminFeatureFlags from './AdminFeatureFlags'
 import './Admin.css'
 
 const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:4000'
@@ -58,6 +59,7 @@ export default function Admin() {
     if (saved === 'institutions' && canManageInstitutions) return 'institutions'
     if (saved === 'announcements' && isGlobalAdmin) return 'announcements'
     if (saved === 'reports' && isGlobalAdmin) return 'reports'
+    if (saved === 'feature-flags' && isGlobalAdmin) return 'feature-flags'
     if (saved === 'osce' && canManageOsce) return 'osce'
     if (saved === 'flashcards-v2' && canManageOsce) return 'flashcards-v2'
     if (saved === 'mock-papers' && canManageMockPapers) return 'mock-papers'
@@ -350,6 +352,7 @@ export default function Admin() {
             {activeTab === 'institutions' && 'Institutions'}
             {activeTab === 'announcements' && 'Announcements'}
             {activeTab === 'reports' && 'Study reports'}
+            {activeTab === 'feature-flags' && 'Feature flags'}
             {activeTab === 'flashcards-v2' && 'Flashcards V2 review'}
             {isIssuesTab && (activeTab === 'question-issues' && ['questions', 'import', 'summaries'].includes(subTab) ? 'Question Bank' : 'Admin Issues')}
           </h1>
@@ -359,6 +362,7 @@ export default function Admin() {
             {activeTab === 'institutions' && 'Create institution accounts, manage staff admins, and help with student invites when they cannot.'}
             {activeTab === 'announcements' && 'Draft and publish in-app announcements. Users will see unread ones the next time they open the dashboard.'}
             {activeTab === 'reports' && 'Monthly AI study reports: run the batch, watch it finish, and see usage per month.'}
+            {activeTab === 'feature-flags' && 'Switch features and pages on or off without a deploy: Off, Staff only or Everyone.'}
             {activeTab === 'flashcards-v2' && 'Fix flagged cards, add images and approve them. Approved cards go live from the Flashcards page; learners only see live cards.'}
             {isIssuesTab && (activeTab === 'question-issues' && subTab === 'import'
               ? 'Validate generated question files, review every record, then import the ones you choose as inactive drafts.'
@@ -438,6 +442,15 @@ export default function Admin() {
             Study reports
           </button>
         )}
+        {isGlobalAdmin && (
+          <button
+            type="button"
+            className={activeTab === 'feature-flags' ? 'is-active' : ''}
+            onClick={() => setActiveTab('feature-flags')}
+          >
+            Feature flags
+          </button>
+        )}
         {canManageOsce && (
           <button
             type="button"
@@ -464,7 +477,7 @@ export default function Admin() {
         )}
       </div>
 
-      {activeTab !== 'institutions' && activeTab !== 'reports' && activeTab !== 'announcements' && activeTab !== 'flashcards-v2' && (
+      {activeTab !== 'institutions' && activeTab !== 'reports' && activeTab !== 'announcements' && activeTab !== 'flashcards-v2' && activeTab !== 'feature-flags' && (
         <div className="admin-subtabs">
           {activeTab === 'question-issues' && (
             <button
@@ -531,6 +544,7 @@ export default function Admin() {
       {activeTab === 'institutions' && <AdminInstitutions />}
 
       {activeTab === 'announcements' && <AdminAnnouncements />}
+      {activeTab === 'feature-flags' && isGlobalAdmin && <AdminFeatureFlags />}
 
       {activeTab === 'reports' && <AdminStudyReports />}
 

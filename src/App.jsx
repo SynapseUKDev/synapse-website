@@ -51,6 +51,8 @@ import MockExamBegin from './dashboard/mock-exams/MockExamBegin.jsx'
 import MockExamPractice from './dashboard/mock-exams/MockExamPractice.jsx'
 import MockExamResults from './dashboard/mock-exams/MockExamResults.jsx'
 import MockExamReview from './dashboard/mock-exams/MockExamReview.jsx'
+import FeatureRoute from './featureFlags/FeatureRoute.jsx'
+import PsaHome from './dashboard/psa/PsaHome.jsx'
 
 // Pages that already know how to read an auth link out of the URL themselves.
 const AUTH_LANDING_PAGES = ['/auth/callback', '/auth/reset-password', '/auth/setup-account']
@@ -140,27 +142,44 @@ function App() {
         <Route path="/subscribe" element={<Subscribe />} />
         <Route path="/dashboard" element={<DashboardLayout />}>
           <Route index element={<Dashboard />} />
-          <Route path="analytics" element={<Analytics />} />
-          <Route path="analytics/report/:id" element={<Report />} />
-          <Route path="question-bank" element={<QuestionBank />} />
-          <Route path="question-bank/create-set" element={<CreateStudySet />} />
-          <Route path="study-sets" element={<StudySets />} />
-          <Route path="group-study" element={<GroupStudySets />} />
-          <Route path="question-bank/setup" element={<PracticeSetup />} />
-          <Route path="question-bank/group_setup" element={<GroupStudySetup />} />
-          <Route path="question-bank/practice" element={<Practice />} />
-          <Route path="question-bank/group-practice" element={<GroupPractice />} />
-          <Route path="question-bank/group-leaderboard" element={<GroupLeaderboard />} />
-          <Route path="question-bank/results" element={<PracticeResults />} />
-          <Route path="mock-exams" element={<MockExams />} />
-          <Route path="mock-exams/practice" element={<MockExamPractice />} />
-          <Route path="mock-exams/results" element={<MockExamResults />} />
-          <Route path="mock-exams/review" element={<MockExamReview />} />
-          <Route path="mock-exams/:examId" element={<MockExamBegin />} />
-          <Route path="textbook" element={<Textbook />} />
-          <Route path="textbook/search" element={<TextbookSearch />} />
-          <Route path="textbook/specialty/:slug" element={<Textbook />} />
-          <Route path="textbook/topic/:topicSlug" element={<TextbookTopic />} />
+          {/* Feature-flagged areas (specs/001 US11): FeatureRoute redirects to /dashboard?unavailable=<flag>
+              when GET /me says the area is off for this user. Admin, settings and institution stay unwrapped. */}
+          <Route element={<FeatureRoute flag="analytics" />}>
+            <Route path="analytics" element={<Analytics />} />
+            <Route element={<FeatureRoute flag="study_reports" />}>
+              <Route path="analytics/report/:id" element={<Report />} />
+            </Route>
+          </Route>
+          <Route element={<FeatureRoute flag="question_bank" />}>
+            <Route path="question-bank" element={<QuestionBank />} />
+            <Route path="question-bank/create-set" element={<CreateStudySet />} />
+            <Route path="study-sets" element={<StudySets />} />
+            <Route path="question-bank/setup" element={<PracticeSetup />} />
+            <Route path="question-bank/practice" element={<Practice />} />
+            <Route path="question-bank/results" element={<PracticeResults />} />
+          </Route>
+          <Route element={<FeatureRoute flag="group_study" />}>
+            <Route path="group-study" element={<GroupStudySets />} />
+            <Route path="question-bank/group_setup" element={<GroupStudySetup />} />
+            <Route path="question-bank/group-practice" element={<GroupPractice />} />
+            <Route path="question-bank/group-leaderboard" element={<GroupLeaderboard />} />
+          </Route>
+          <Route element={<FeatureRoute flag="mock_exams" />}>
+            <Route path="mock-exams" element={<MockExams />} />
+            <Route path="mock-exams/practice" element={<MockExamPractice />} />
+            <Route path="mock-exams/results" element={<MockExamResults />} />
+            <Route path="mock-exams/review" element={<MockExamReview />} />
+            <Route path="mock-exams/:examId" element={<MockExamBegin />} />
+          </Route>
+          <Route element={<FeatureRoute flag="psa" />}>
+            <Route path="psa" element={<PsaHome />} />
+          </Route>
+          <Route element={<FeatureRoute flag="textbook" />}>
+            <Route path="textbook" element={<Textbook />} />
+            <Route path="textbook/search" element={<TextbookSearch />} />
+            <Route path="textbook/specialty/:slug" element={<Textbook />} />
+            <Route path="textbook/topic/:topicSlug" element={<TextbookTopic />} />
+          </Route>
           <Route path="admin" element={<Admin />} />
           <Route path="admin/questions/new" element={<AdminQuestionEditorPage />} />
           <Route path="admin/questions/:questionId" element={<AdminQuestionEditorPage />} />
@@ -171,13 +190,15 @@ function App() {
           <Route path="admin/summaries/attention/:itemId" element={<AdminSummaryAttentionItem />} />
           <Route path="admin/summaries/:summaryId" element={<AdminSummaryDetail />} />
           <Route path="institution" element={<InstitutionDashboard />} />
-          <Route path="osce" element={<OsceStations />} />
-          {flashcardsRoutes()}
-          <Route path="osce/station/:slug" element={<OsceStationLanding />} />
-          <Route path="osce/station/:slug/practice" element={<OsceStationActive />} />
-          <Route path="osce/group" element={<OsceGroupSetup />} />
-          <Route path="osce/group/:roomCode" element={<OsceGroupSetup />} />
-          <Route path="osce/group/:roomCode/results" element={<OsceGroupResults />} />
+          <Route element={<FeatureRoute flag="flashcards" />}>{flashcardsRoutes()}</Route>
+          <Route element={<FeatureRoute flag="osce" />}>
+            <Route path="osce" element={<OsceStations />} />
+            <Route path="osce/station/:slug" element={<OsceStationLanding />} />
+            <Route path="osce/station/:slug/practice" element={<OsceStationActive />} />
+            <Route path="osce/group" element={<OsceGroupSetup />} />
+            <Route path="osce/group/:roomCode" element={<OsceGroupSetup />} />
+            <Route path="osce/group/:roomCode/results" element={<OsceGroupResults />} />
+          </Route>
           <Route path="admin/osce" element={<OsceAdminPanel />} />
           <Route path="admin/osce/station/:id" element={<OsceAdminStationEditor />} />
           <Route path="settings" element={<Settings />} />

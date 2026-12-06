@@ -24,6 +24,8 @@ function DashboardLayout() {
   const [user, setUser] = useState(null)
   const [access, setAccess] = useState(null)
   const [institution, setInstitution] = useState(null)
+  // GET /me → features (booleans). null until loaded; FeatureRoute waits on it.
+  const [features, setFeatures] = useState(null)
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [notifications, setNotifications] = useState([])
   const [unreadCount, setUnreadCount] = useState(0)
@@ -67,6 +69,7 @@ function DashboardLayout() {
       setUser(data.user)
       setAccess(data.access || null)
       setInstitution(data.institution || null)
+      setFeatures(data.features && typeof data.features === 'object' ? data.features : {})
 
       const hasAccess = !!data?.access?.has_active_access
       if (!hasAccess) {
@@ -301,18 +304,20 @@ function DashboardLayout() {
         open={mobileMenuOpen}
         onClose={() => setMobileMenuOpen(false)}
         user={user}
+        features={features}
         onLogout={handleLogout}
       />
 
       <Sidebar
         user={user}
+        features={features}
         onLogout={handleLogout}
         unreadCount={unreadCount}
         onOpenNotifications={openInbox}
       />
       <main className="dash__content">
         <DashboardHaze />
-        <Outlet context={{ user, access, institution, location }} />
+        <Outlet context={{ user, access, institution, features, location }} />
       </main>
     </div>
   )

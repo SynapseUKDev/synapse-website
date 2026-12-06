@@ -33,6 +33,7 @@ export const ROUTE_PATTERNS = [
   '/dashboard/mock-exams/results',
   '/dashboard/mock-exams/review',
   '/dashboard/mock-exams/:examId',
+  '/dashboard/psa',
   '/dashboard/textbook',
   '/dashboard/textbook/search',
   '/dashboard/textbook/specialty/:slug',
