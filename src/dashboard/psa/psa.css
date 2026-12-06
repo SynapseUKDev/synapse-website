@@ -1,0 +1,1293 @@
+/*
+ * PSA learner UI styles — ported from EduSynapse_PSA_Developer_Pack_v1.4/PSA_Interface_Examples.html
+ * (specs/001-psa-practice-interface, research R8, contracts/ui-contract.md "Visual tokens").
+ *
+ * Everything is scoped under .psa-root so nothing leaks into the rest of the dashboard.
+ * Theme follows the platform: html[data-theme="dark"] (src/theme.js; light is the default).
+ * Fonts inherit the platform's Urbanist. Not ported from the demo: the brand rail (the platform
+ * sidebar replaces it), page shell padding, and the confidence control (FR-017).
+ * Class names match the demo so the React components read like its markup; the demo's
+ * #dialogbody / #timerlabel ids became .psa-dialogbody / .psa-timerlabel.
+ */
+
+/* ---------- Tokens: light (platform default) ---------- */
+.psa-root {
+  color-scheme: light;
+  --bg: #edf2f8;
+  --card: #fff;
+  --inner: #fbfcfe;
+  --field: #fff;
+  --soft: #f0f3f8;
+  --line: #d6dce7;
+  --edge: #aeb8c6;
+  --ink: #0b1637;
+  --muted: #485970;
+  --dim: #5a6578;
+  --blue: #253e9e;
+  --action: #183d9d;
+  --actionText: white;
+  --mint: #166446;
+  --gold: #845600;
+  --rose: #aa2c29;
+  --case: #f1f8fa;
+  --caseInk: #17607a;
+  --task: #fff8e9;
+  --taskLine: #e6d5a8;
+  --taskInk: #795000;
+  --wash:
+    radial-gradient(ellipse at 100% -8%, #ffe6a9, transparent 47%), #edf2f8;
+  --shadow: 0 3px 14px #18294c08;
+  /* 1 / 1.15 / 1.3 — set by the Text size dialog (UI preference only). */
+  --type-scale: 1;
+
+  color: var(--ink);
+  line-height: 1.48;
+  font-family: inherit;
+  box-sizing: border-box;
+}
+
+/* ---------- Tokens: dark ---------- */
+html[data-theme="dark"] .psa-root {
+  color-scheme: dark;
+  --bg: #020203;
+  --card: #141414;
+  --inner: #19191b;
+  --field: #0d0d10;
+  --soft: #202024;
+  --line: #393b42;
+  --edge: #4a4d57;
+  --ink: #e8e9ec;
+  --muted: #b3b5c0;
+  --dim: #979ba8;
+  --blue: #95acff;
+  --action: #809bff;
+  --actionText: #111a38;
+  --mint: #94dfab;
+  --gold: #ffcf72;
+  --rose: #ffa6a8;
+  --case: #151a1e;
+  --caseInk: #9adaed;
+  --task: #201d19;
+  --taskLine: #4f4736;
+  --taskInk: #f1c778;
+  --wash:
+    radial-gradient(
+      ellipse at 100% -6%,
+      #3c2677 0,
+      rgba(54, 30, 104, 0.57) 25%,
+      transparent 58%
+    ),
+    radial-gradient(
+      ellipse at -5% 112%,
+      rgba(44, 29, 88, 0.52),
+      transparent 42%
+    ),
+    #010102;
+  --shadow: none;
+}
+
+.psa-root *,
+.psa-root *::before,
+.psa-root *::after {
+  box-sizing: border-box;
+}
+
+/* The purple/gold wash belongs to the assessment page only. */
+.psa-root.psa-session {
+  background: var(--wash);
+  min-height: 100%;
+  padding: 23px clamp(16px, 2.05vw, 44px) 12px;
+  border-radius: 12px;
+}
+.psa-root.psa-text-115 {
+  --type-scale: 1.15;
+}
+.psa-root.psa-text-130 {
+  --type-scale: 1.3;
+}
+
+/* ---------- Ported demo rules ---------- */
+.psa-root .suggestions {
+  max-height: 13.5rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.psa-root .suggestions li {
+  scroll-margin-block: 4px;
+}
+.psa-root button,
+.psa-root input,
+.psa-root select {
+  font: inherit;
+  color: inherit;
+}
+.psa-root button,
+.psa-root a {
+  touch-action: manipulation;
+}
+.psa-root button {
+  cursor: pointer;
+}
+.psa-root button:disabled,
+.psa-root select:disabled,
+.psa-root input:disabled {
+  cursor: not-allowed;
+}
+.psa-root a {
+  color: var(--blue);
+}
+.psa-root button:focus-visible,
+.psa-root a:focus-visible,
+.psa-root input:focus-visible,
+.psa-root select:focus-visible,
+.psa-root summary:focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: 3px;
+}
+.psa-root h1:focus {
+  outline: none;
+}
+.psa-root .sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+.psa-root .icon {
+  width: 1.08em;
+  height: 1.08em;
+  display: inline-block;
+  vertical-align: -0.18em;
+  flex-shrink: 0;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.psa-root button {
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--inner);
+  font-weight: 700;
+  transition:
+    background 0.12s,
+    border-color 0.12s;
+}
+.psa-root button:hover:not(:disabled) {
+  border-color: var(--edge);
+  background: var(--soft);
+}
+.psa-root button:disabled {
+  opacity: 0.48;
+}
+.psa-root button.primary,
+.psa-root .primary {
+  color: var(--actionText);
+  background: var(--action);
+  border: 1px solid var(--action);
+  font-weight: 800;
+  padding: 0.64rem 1.15rem;
+}
+.psa-root button.primary:hover {
+  background: var(--action);
+  filter: brightness(1.08);
+}
+.psa-root .sessionbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+.psa-root .overbrand,
+.psa-root .eyebrow,
+.psa-root .minilabel {
+  color: var(--muted);
+  font-size: 0.76rem;
+  font-weight: 800;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+.psa-root .overbrand span {
+  color: var(--dim);
+  margin: 0 0.28rem;
+}
+.psa-root .pagetitle {
+  font-size: clamp(1.65rem, 2.2vw, 2.25rem);
+  font-weight: 800;
+  line-height: 1.13;
+  margin: 4px 0;
+}
+.psa-root .sessionbar p {
+  margin: 3px 0 0;
+  color: var(--muted);
+  font-size: 1rem;
+}
+.psa-root .topactions,
+.psa-root .movegroup,
+.psa-root .toolgroup,
+.psa-root .papercontrols,
+.psa-root .titleline,
+.psa-root .metaline,
+.psa-root .sidehead,
+.psa-root .actioncluster,
+.psa-root .statustitle,
+.psa-root .fbtop,
+.psa-root .chipline {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.psa-root .topactions {
+  gap: 10px;
+}
+.psa-root .exit,
+.psa-root .quietbtn,
+.psa-root .tool,
+.psa-root .step,
+.psa-root .close,
+.psa-root .tab,
+.psa-root .calkey {
+  display: inline-flex;
+  gap: 7px;
+  align-items: center;
+  justify-content: center;
+  padding: 0.5rem 0.75rem;
+  min-height: 38px;
+  font-size: 0.9rem;
+}
+.psa-root .exit {
+  color: var(--rose);
+  border-color: color-mix(in srgb, var(--rose) 60%, var(--line));
+  background: var(--inner);
+}
+.psa-root .layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(230px, 22%);
+  gap: clamp(12px, 1.3vw, 24px);
+  align-items: start;
+}
+.psa-root .workspace {
+  min-width: 0;
+}
+.psa-root .paper,
+.psa-root .navigator,
+.psa-root .sidecard {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  box-shadow: var(--shadow);
+}
+.psa-root .paper {
+  overflow: hidden;
+}
+.psa-root .paperhead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 18px 18px 16px;
+  border-bottom: 1px solid var(--line);
+  flex-wrap: wrap;
+}
+.psa-root .identityblock {
+  min-width: 0;
+}
+.psa-root .metaline {
+  gap: 7px;
+  color: var(--muted);
+  font-size: 0.83rem;
+  font-weight: 650;
+}
+.psa-root .itemid {
+  letter-spacing: 0.025em;
+  font-variant-numeric: tabular-nums;
+}
+.psa-root .mini-dot {
+  background: var(--dim);
+  height: 3px;
+  width: 3px;
+  border-radius: 50%;
+}
+.psa-root .titleline {
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 4px;
+}
+.psa-root .titleline h1 {
+  font-size: clamp(1.37rem, 1.6vw, 1.8rem);
+  letter-spacing: -0.014em;
+  line-height: 1.17;
+  margin: 0;
+  font-weight: 800;
+}
+.psa-root .markpill {
+  display: inline-block;
+  color: var(--gold);
+  border: 1px solid color-mix(in srgb, var(--gold) 35%, var(--line));
+  background: color-mix(in srgb, var(--gold) 9%, var(--card));
+  font-weight: 750;
+  font-size: 0.8rem;
+  border-radius: 6px;
+  padding: 1px 8px;
+}
+.psa-root .papercontrols {
+  gap: 11px;
+  flex-wrap: wrap;
+}
+.psa-root .toolgroup,
+.psa-root .movegroup {
+  gap: 5px;
+}
+.psa-root .tool,
+.psa-root .step {
+  padding: 0.39rem 0.55rem;
+  font-size: 0.85rem;
+  min-height: 36px;
+}
+.psa-root .tool b {
+  font-weight: 750;
+}
+.psa-root .step {
+  min-width: 35px;
+}
+.psa-root .flag[aria-pressed="true"] {
+  color: var(--gold);
+  border-color: var(--gold);
+}
+.psa-root .navshortcut {
+  display: none;
+}
+.psa-root .paperbody {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.04fr);
+  gap: 12px;
+  align-items: start;
+  padding: 16px;
+}
+.psa-root .column {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.psa-root .panel {
+  background: var(--inner);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  overflow: hidden;
+  min-width: 0;
+}
+.psa-root .case {
+  background: var(--case);
+}
+.psa-root .task {
+  background: var(--task);
+  border-color: var(--taskLine);
+}
+.psa-root .phead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 40px;
+  padding: 9px 14px;
+  border-bottom: 1px solid var(--line);
+  background: color-mix(in srgb, var(--soft) 52%, transparent);
+}
+.psa-root .phead h2,
+.psa-root .phead h3,
+.psa-root .sidehead h2 {
+  font-size: 1rem;
+  font-weight: 800;
+  margin: 0;
+  line-height: 1.32;
+}
+.psa-root .phead h2,
+.psa-root .phead h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.psa-root .phead h2 .icon,
+.psa-root .phead h3 .icon {
+  color: var(--muted);
+}
+.psa-root .case .phead {
+  color: var(--caseInk);
+}
+.psa-root .task .phead {
+  border-color: var(--taskLine);
+  color: var(--taskInk);
+  background: transparent;
+}
+.psa-root .task .phead .icon,
+.psa-root .case .phead .icon {
+  color: inherit;
+}
+.psa-root .pill {
+  font-size: 0.76rem;
+  color: var(--muted);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 2px 6px;
+}
+.psa-root .pad,
+.psa-root .choices {
+  padding: 13px 14px;
+}
+.psa-root .pad,
+.psa-root .choices,
+.psa-root .reviewbody {
+  font-size: calc(1.02rem * var(--type-scale));
+  line-height: 1.48;
+}
+.psa-root .pad p {
+  margin: 0 0 0.65em;
+}
+.psa-root .pad p:last-child,
+.psa-root .pad table:last-child,
+.psa-root .pad dl:last-child {
+  margin-bottom: 0;
+}
+.psa-root .pad h3 {
+  font-size: 1em;
+  margin: 0.7rem 0 0.15rem;
+  font-weight: 800;
+}
+.psa-root .pad h3:first-child {
+  margin-top: 0;
+}
+.psa-root .entrylist {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 12px;
+  margin: 0.5rem 0;
+  font-size: 0.96em;
+}
+.psa-root .entrylist dt {
+  color: var(--muted);
+}
+.psa-root .entrylist dd {
+  margin: 0;
+  font-weight: 650;
+}
+.psa-root .small,
+.psa-root .hint,
+.psa-root .inline-note,
+.psa-root .sidetext {
+  color: var(--muted);
+  font-size: 0.9rem;
+  line-height: 1.4;
+}
+.psa-root .hint {
+  margin-top: 0.45em !important;
+}
+.psa-root .fieldgrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 13px 10px;
+}
+.psa-root .fieldgrid .full {
+  grid-column: 1/-1;
+}
+.psa-root label.field {
+  font-weight: 750;
+  display: block;
+  font-size: 0.95em;
+}
+.psa-root .field input,
+.psa-root .field select,
+.psa-root .searchbox,
+.psa-root .numericinput,
+.psa-root select.sessionselect {
+  display: block;
+  background-color: var(--field);
+  color: var(--ink);
+  border: 1px solid var(--edge);
+  border-radius: 6px;
+  padding: 8px 10px;
+  min-height: 40px;
+  width: 100%;
+  margin-top: 4px;
+  font-weight: 550;
+  line-height: 1.25;
+  min-width: 0;
+}
+.psa-root .field select,
+.psa-root .sessionselect {
+  appearance: none;
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--muted) 50%),
+    linear-gradient(135deg, var(--muted) 50%, transparent 50%);
+  background-position:
+    calc(100% - 15px) 53%,
+    calc(100% - 10px) 53%;
+  background-size: 5px 5px;
+  background-repeat: no-repeat;
+  padding-right: 24px;
+}
+.psa-root .field input::placeholder {
+  color: var(--dim);
+}
+.psa-root .field .readonly {
+  display: block;
+  margin-top: 4px;
+  font-weight: 550;
+  color: var(--muted);
+}
+.psa-root .searchwell {
+  position: relative;
+}
+.psa-root .suggestions {
+  padding: 3px;
+  margin: 4px 0 0;
+  list-style: none;
+  border: 1px solid var(--edge);
+  border-radius: 6px;
+  background: var(--field);
+}
+.psa-root .suggestions li {
+  display: flex;
+  padding: 7px 8px;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  font-weight: 650;
+}
+.psa-root .suggestions li[aria-selected="true"],
+.psa-root .suggestions li:hover {
+  background: var(--soft);
+  color: var(--blue);
+}
+.psa-root .formsig {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+  color: var(--muted);
+  font-size: 0.86rem;
+  margin: 14px 0 0;
+}
+.psa-root .formsig strong {
+  display: block;
+  color: var(--ink);
+  font-weight: 700;
+}
+.psa-root .simtag {
+  font-size: 0.8rem;
+  line-height: 1.3;
+  color: var(--dim);
+  margin: 8px 0 0;
+}
+.psa-root .tablewrap {
+  overflow-x: auto;
+  max-width: 100%;
+}
+.psa-root table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 0.9em;
+}
+.psa-root th,
+.psa-root td {
+  padding: 7px 8px;
+  text-align: left;
+  border-bottom: 1px solid var(--line);
+}
+.psa-root th {
+  color: var(--muted);
+  font-weight: 750;
+  background: var(--soft);
+}
+.psa-root tr:last-child td {
+  border-bottom: 0;
+}
+.psa-root .revchart {
+  font-size: calc(0.85rem * var(--type-scale));
+  line-height: 1.27;
+}
+.psa-root .revchart td,
+.psa-root .revchart th {
+  padding: 8px 5px;
+}
+.psa-root .revchart th:first-child,
+.psa-root .revchart td:first-child {
+  padding-left: 10px;
+}
+.psa-root .revchart th:nth-last-child(-n + 2),
+.psa-root .revchart td:nth-last-child(-n + 2) {
+  text-align: center;
+}
+.psa-root .revchart td:first-child {
+  font-weight: 700;
+}
+.psa-root .revchart input {
+  width: 17px;
+  height: 17px;
+  accent-color: var(--action);
+  vertical-align: middle;
+}
+.psa-root .revchart label {
+  display: grid;
+  place-items: center;
+  min-width: 26px;
+  min-height: 30px;
+  cursor: pointer;
+}
+.psa-root .chartcounts {
+  margin: 0;
+  padding: 8px 12px;
+  border-top: 1px solid var(--line);
+  font-size: 0.86rem;
+  color: var(--muted);
+  display: flex;
+  gap: 15px;
+}
+.psa-root .choicelist {
+  padding: 0;
+}
+.psa-root .optrow {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 47px;
+  gap: 10px;
+  padding: 9px 12px;
+  border-bottom: 1px solid var(--line);
+  cursor: pointer;
+}
+.psa-root .optrow:last-child {
+  border-bottom: 0;
+}
+.psa-root .optrow:has(:checked) {
+  background: color-mix(in srgb, var(--blue) 12%, var(--inner));
+  box-shadow: inset 3px 0 var(--blue);
+}
+.psa-root .optrow:has(:focus-visible) {
+  outline: 3px solid var(--blue);
+  outline-offset: -3px;
+}
+.psa-root .optrow input {
+  order: 3;
+  accent-color: var(--action);
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  margin-left: auto;
+}
+.psa-root .optrow .letter {
+  width: 20px;
+  font-weight: 750;
+  color: var(--muted);
+  flex-shrink: 0;
+}
+.psa-root .optrow span:nth-child(2) {
+  flex: 1;
+}
+.psa-root .numline {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  margin: 8px 0;
+}
+.psa-root .numericinput {
+  border-radius: 7px 0 0 7px;
+  margin: 0;
+  max-width: 13em;
+}
+.psa-root .fixedunit {
+  display: grid;
+  align-items: center;
+  align-self: stretch;
+  padding: 0 13px;
+  background: var(--soft);
+  border: 1px solid var(--edge);
+  border-left: 0;
+  border-radius: 0 7px 7px 0;
+  font-weight: 750;
+}
+.psa-root .paperfoot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding: 14px 16px;
+  border-top: 1px solid var(--line);
+}
+.psa-root .actioncluster {
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.psa-root .seg {
+  display: inline-flex;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.psa-root .seg button {
+  padding: 0.37rem 0.62rem;
+  min-height: 34px;
+  font-size: 0.85rem;
+  border: 0;
+  border-left: 1px solid var(--line);
+  border-radius: 0;
+}
+.psa-root .seg button:first-child {
+  border-left: 0;
+}
+.psa-root .seg button[aria-pressed="true"],
+.psa-root .tab[aria-pressed="true"] {
+  color: var(--blue);
+  background: color-mix(in srgb, var(--blue) 13%, var(--inner));
+  font-weight: 800;
+}
+.psa-root .validation {
+  color: var(--rose);
+  font-weight: 650;
+  padding: 0 16px 12px;
+  margin: 0;
+}
+.psa-root .sidepanels {
+  display: grid;
+  gap: 14px;
+}
+.psa-root .navigator,
+.psa-root .sidecard {
+  padding: 16px;
+}
+.psa-root .metrics {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  text-align: center;
+  gap: 3px;
+}
+.psa-root .metrics strong {
+  display: block;
+  font-size: clamp(1.12rem, 1.55vw, 1.65rem);
+  font-weight: 850;
+  font-variant-numeric: tabular-nums;
+}
+.psa-root .metrics > div:nth-child(2) strong {
+  color: var(--mint);
+}
+.psa-root .metrics > div:nth-child(3) strong {
+  color: var(--blue);
+}
+.psa-root .metrics small {
+  font-weight: 700;
+  font-size: 0.73rem;
+  color: var(--muted);
+  display: block;
+  line-height: 1.3;
+}
+.psa-root .progress {
+  height: 7px;
+  overflow: hidden;
+  border-radius: 10px;
+  background: var(--soft);
+  margin: 13px 0 16px;
+}
+.psa-root .progress span {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: var(--mint);
+}
+.psa-root .navtitle,
+.psa-root .sidehead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.psa-root .navtitle {
+  align-items: flex-start;
+  justify-content: flex-start;
+  text-align: left;
+  padding: 10px 0 8px;
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  background: none;
+  width: 100%;
+}
+.psa-root .navtitle strong,
+.psa-root .navtitle small {
+  display: block;
+}
+.psa-root .navtitle small {
+  font-weight: 550;
+  color: var(--muted);
+  font-size: 0.84rem;
+}
+.psa-root .navicon {
+  color: var(--mint);
+  margin: 2px 3px 0 0;
+}
+.psa-root .navstrip {
+  display: grid;
+  gap: 5px;
+  grid-template-columns: repeat(4, 1fr);
+  margin: 2px 0 12px;
+}
+.psa-root .navnum {
+  display: flex;
+  position: relative;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 4px 3px;
+  min-height: 32px;
+  border-radius: 6px;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+.psa-root .navnum[aria-current="true"] {
+  border: 2px solid var(--blue);
+  color: var(--blue);
+}
+.psa-root .navnum .flagmark {
+  font-size: 0.76em;
+  color: var(--gold);
+}
+.psa-root .navnum .tick {
+  color: var(--mint);
+}
+.psa-root .navextras {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.psa-root .navextras .quietbtn,
+.psa-root .sidecard .quietbtn {
+  font-size: 0.84rem;
+  padding: 0.35rem 0.62rem;
+  min-height: 32px;
+}
+.psa-root .sidetext {
+  margin: 0.5rem 0 0;
+}
+.psa-root .sidehead h2 {
+  font-size: 1rem;
+}
+.psa-root .sidehead .tool {
+  min-height: 30px;
+}
+.psa-root .reviewbox {
+  margin: 0 16px 16px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  overflow: hidden;
+}
+.psa-root .fbtop {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  padding: 10px 13px;
+  border-bottom: 1px solid var(--line);
+}
+.psa-root .statustitle {
+  font-weight: 800;
+}
+.psa-root .scoreGood {
+  color: var(--mint);
+}
+.psa-root .scorePartial {
+  color: var(--gold);
+}
+.psa-root .scoreWrong {
+  color: var(--rose);
+}
+.psa-root .reviewbody {
+  padding: 12px 14px;
+}
+.psa-root .reviewbody p {
+  margin: 0 0 0.7em;
+}
+.psa-root .reviewbody p:last-child {
+  margin: 0;
+}
+.psa-root .reviewbody h3 {
+  font-size: 1em;
+  margin: 0.7em 0 0.25em;
+}
+.psa-root .reviewbody ul,
+.psa-root .reviewbody ol {
+  margin: 0.35em 0 0.8em;
+  padding-left: 1.35em;
+}
+.psa-root .reviewbody li {
+  margin-bottom: 0.35em;
+}
+.psa-root .feedbackrow {
+  display: grid;
+  grid-template-columns: 24px 1fr;
+  gap: 8px;
+  margin: 8px 0;
+}
+.psa-root .bubble {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 100%;
+  font-size: 0.83rem;
+  border: 1px solid var(--edge);
+  font-weight: 800;
+}
+.psa-root .topicbox {
+  margin-top: 12px;
+  background: var(--inner);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 10px 12px;
+}
+.psa-root .topicbox summary {
+  cursor: pointer;
+  color: var(--caseInk);
+  font-weight: 800;
+}
+.psa-root .topicbox p {
+  margin: 0.6em 0 0;
+}
+.psa-root .breakdown {
+  list-style: none !important;
+  padding: 0 !important;
+}
+.psa-root .breakdown li {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  border-bottom: 1px solid var(--line);
+  padding: 4px 0;
+}
+.psa-root .breakdown li:last-child {
+  border: 0;
+}
+.psa-root dialog {
+  box-shadow: 0 16px 80px #0008;
+  background: var(--card);
+  border: 1px solid var(--edge);
+  border-radius: 14px;
+  padding: 0;
+  color: var(--ink);
+  width: min(520px, calc(100vw - 26px));
+  max-height: 87vh;
+  overflow: auto;
+}
+.psa-root dialog::backdrop {
+  background: #020309ae;
+}
+.psa-root .dialogtop {
+  padding: 17px 20px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border-bottom: 1px solid var(--line);
+}
+.psa-root .dialogtop h2 {
+  margin: 3px 0 0;
+  line-height: 1.15;
+  font-size: 1.45rem;
+}
+.psa-root .dialogtop .close {
+  padding: 7px;
+  min-width: 34px;
+  min-height: 34px;
+  color: var(--muted);
+}
+.psa-root .psa-dialogbody {
+  padding: 16px 20px 20px;
+}
+.psa-root .psa-dialogbody p {
+  margin: 0 0 10px;
+}
+.psa-root .psa-dialogbody h3 {
+  margin: 12px 0 5px;
+  font-size: 1rem;
+}
+.psa-root .dialogactions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 9px;
+  margin-top: 14px;
+}
+.psa-root .dialogactions button {
+  padding: 7px 12px;
+}
+.psa-root .indexlist {
+  display: grid;
+  gap: 6px;
+}
+.psa-root .indexrow {
+  padding: 7px 9px;
+  display: grid;
+  grid-template-columns: 2em 1fr auto;
+  align-items: center;
+  gap: 7px;
+  text-align: left;
+}
+.psa-root .indexrow strong {
+  font-size: 0.94rem;
+}
+.psa-root .indexrow small {
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+.psa-root .indexrow[aria-current="true"] {
+  border-color: var(--blue);
+}
+.psa-root .indexrow .code {
+  font-size: 0.78rem;
+  color: var(--blue);
+  font-weight: 850;
+}
+.psa-root .reference {
+  display: block;
+  margin: 8px 0;
+  padding: 9px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  text-decoration: none;
+  font-weight: 750;
+}
+.psa-root .reference small {
+  font-weight: 500;
+  display: block;
+  color: var(--muted);
+}
+.psa-root .calcdisp {
+  display: block;
+  min-height: 41px;
+  background: var(--field);
+  border: 1px solid var(--edge);
+  border-radius: 8px;
+  margin-bottom: 8px;
+  padding: 7px 10px;
+  font-size: 1.4rem;
+  text-align: right;
+  font-weight: 750;
+  overflow-wrap: anywhere;
+}
+.psa-root .calcgrid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+.psa-root .calkey {
+  font-size: 1.05rem;
+}
+.psa-root .calkey.op {
+  color: var(--blue);
+}
+.psa-root .inline-note {
+  font-size: 0.82rem;
+}
+.psa-root .inset {
+  padding: 9px 12px;
+  border-left: 3px solid var(--blue);
+  background: var(--inner);
+  font-size: 0.92rem;
+}
+.psa-root .sessionselect {
+  margin: 0 0 12px !important;
+}
+.psa-root .selectlabel {
+  font-weight: 700;
+  display: block;
+  margin: 10px 0 4px;
+}
+.psa-root .psa-timerlabel {
+  font-weight: 800;
+  color: var(--blue);
+  font-variant-numeric: tabular-nums;
+  font-size: 0.85rem;
+}
+.psa-root [hidden] {
+  display: none !important;
+}
+@media (min-width: 1630px) {
+  .psa-root .paperhead,
+  .psa-root .paperfoot {
+    padding-left: 22px;
+    padding-right: 22px;
+  }
+  .psa-root .paperbody {
+    padding: 20px;
+    gap: 16px;
+  }
+  .psa-root .phead,
+  .psa-root .pad {
+    padding-left: 18px;
+    padding-right: 18px;
+  }
+  .psa-root .navigator,
+  .psa-root .sidecard {
+    padding: 20px;
+  }
+}
+@media (max-width: 1220px) {
+  .psa-root .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .psa-root .sidepanels {
+    grid-template-columns: 1.2fr 0.8fr 0.8fr;
+    align-items: start;
+  }
+  .psa-root .navigator {
+    min-width: 0;
+  }
+  .psa-root .navstrip {
+    grid-template-columns: repeat(8, 1fr);
+  }
+  .psa-root .navshortcut {
+    display: inline-flex;
+  }
+  .psa-root .metrics strong {
+    font-size: 1.05rem;
+  }
+  .psa-root .sidepanels .progress {
+    margin: 6px 0;
+  }
+  .psa-root .sidepanels .metrics small {
+    font-size: 0.76rem;
+  }
+}
+@media (max-width: 850px) {
+  .psa-root .sidepanels {
+    grid-template-columns: 1fr 1fr;
+  }
+  .psa-root .sidepanels .navigator {
+    grid-row: span 2;
+  }
+  .psa-root .paperhead {
+    gap: 10px;
+    padding: 13px;
+  }
+  .psa-root .paperbody {
+    padding: 12px;
+    gap: 9px;
+  }
+  .psa-root .paperfoot {
+    padding: 12px;
+  }
+  .psa-root .toolgroup,
+  .psa-root .movegroup {
+    gap: 4px;
+  }
+  .psa-root .tool {
+    font-size: 0.82rem;
+  }
+  .psa-root .case .pad,
+  .psa-root .task .pad,
+  .psa-root .phead {
+    padding-left: 11px;
+    padding-right: 11px;
+  }
+  .psa-root .navstrip {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+@media (max-width: 700px) {
+  .psa-root .sessionbar {
+    margin-bottom: 12px;
+  }
+  .psa-root .pagetitle {
+    font-size: 1.55rem;
+  }
+  .psa-root .sessionbar p {
+    font-size: 0.9rem;
+  }
+  .psa-root .overbrand {
+    font-size: 0.69rem;
+  }
+  .psa-root .topactions {
+    gap: 5px;
+  }
+  .psa-root .topactions .quietbtn,
+  .psa-root .exit {
+    font-size: 0.79rem;
+    min-height: 32px;
+    padding: 4px 7px;
+  }
+  .psa-root .paperbody,
+  .psa-root .sidepanels {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .psa-root .papercontrols {
+    width: 100%;
+    justify-content: space-between;
+    gap: 4px;
+  }
+  .psa-root .tool {
+    padding: 5px 7px;
+  }
+  .psa-root .toolgroup .tool span:not([data-icon]) {
+    display: none;
+  }
+  .psa-root .toolgroup .tool {
+    min-width: 34px;
+  }
+  .psa-root .toolgroup .tool b {
+    font-size: 1rem;
+  }
+  .psa-root .paperhead {
+    padding: 12px;
+  }
+  .psa-root .sidepanels .navigator {
+    grid-row: auto;
+  }
+  .psa-root .navstrip {
+    grid-template-columns: repeat(8, 1fr);
+  }
+  .psa-root .navigator,
+  .psa-root .sidecard {
+    padding: 12px;
+  }
+  .psa-root .paperfoot,
+  .psa-root .actioncluster {
+    gap: 8px;
+  }
+  .psa-root .reviewbox {
+    margin: 0 12px 12px;
+  }
+  .psa-root .paperfoot .actioncluster {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .psa-root .phead h2,
+  .psa-root .phead h3 {
+    font-size: 1rem;
+  }
+  .psa-root .sidepanels {
+    gap: 8px;
+  }
+  .psa-root .navextras {
+    margin-top: 4px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .psa-root *,
+  .psa-root *::before,
+  .psa-root *::after {
+    scroll-behavior: auto !important;
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+@media (max-width: 700px) {
+  .psa-root.psa-session {
+    padding: 13px 10px;
+  }
+}
