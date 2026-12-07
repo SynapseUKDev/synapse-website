@@ -26,4 +26,26 @@ describe('getDashboardNavItems', () => {
       'analytics',
     ])
   })
+
+  it('hides items whose feature is switched off', () => {
+    const features = { question_bank: true, textbook: true, osce: true, mock_exams: false, analytics: false, psa: false }
+    expect(getDashboardNavItems({ capabilities: {} }, features).map((i) => i.id)).toEqual([
+      'dashboard',
+      'question-bank',
+      'textbook',
+      'osce',
+    ])
+  })
+
+  it('shows PSA after Mock Exams only when features.psa is true', () => {
+    const on = getDashboardNavItems({ capabilities: {} }, { psa: true }).map((i) => i.id)
+    expect(on).toEqual(['dashboard', 'question-bank', 'textbook', 'osce', 'mock-exams', 'psa', 'analytics'])
+    expect(getDashboardNavItems({ capabilities: {} }, { psa: false }).map((i) => i.id)).not.toContain('psa')
+    expect(getDashboardNavItems({ capabilities: {} }).map((i) => i.id)).not.toContain('psa')
+  })
+
+  it('links PSA to /dashboard/psa', () => {
+    const psa = getDashboardNavItems({ capabilities: {} }, { psa: true }).find((i) => i.id === 'psa')
+    expect(psa).toMatchObject({ label: 'PSA', to: '/dashboard/psa' })
+  })
 })

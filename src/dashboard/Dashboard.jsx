@@ -135,6 +135,13 @@ export default function Dashboard() {
     window.scrollTo(0, 0)
   }, [])
 
+  // Set by FeatureRoute when a switched-off area was opened (specs/001 US11).
+  const unavailableArea = searchParams.get('unavailable')
+  const dismissUnavailable = () => {
+    const next = new URLSearchParams(searchParams)
+    next.delete('unavailable')
+    setSearchParams(next, { replace: true })
+  }
   const friendsFocus = searchParams.get('friends')
   const requestFocusId = searchParams.get('request')
 
@@ -563,6 +570,15 @@ export default function Dashboard() {
     <div className="qb">
       <h1 className="qb__title">Dashboard</h1>
       <p className="qb__subtitle">{new Date().toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' })}</p>
+
+      {unavailableArea && (
+        <div className="db-reviewer-banner db-unavailable-notice" role="status">
+          <span>That area isn't available right now.</span>
+          <button type="button" className="db-unavailable-notice__close" onClick={dismissUnavailable} aria-label="Dismiss">
+            <LuX size={16} />
+          </button>
+        </div>
+      )}
 
       <div className="qb__stats db-stats">
         <div className="qb-stat">
