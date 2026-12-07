@@ -52,7 +52,9 @@ import MockExamPractice from './dashboard/mock-exams/MockExamPractice.jsx'
 import MockExamResults from './dashboard/mock-exams/MockExamResults.jsx'
 import MockExamReview from './dashboard/mock-exams/MockExamReview.jsx'
 import FeatureRoute from './featureFlags/FeatureRoute.jsx'
-import PsaHome from './dashboard/psa/PsaHome.jsx'
+import PsaDashboard from './dashboard/psa/PsaDashboard.jsx'
+import PsaSetup from './dashboard/psa/PsaSetup.jsx'
+import PsaMocks from './dashboard/psa/PsaMocks.jsx'
 import PsaSession from './dashboard/psa/PsaSession.jsx'
 import PsaResults from './dashboard/psa/PsaResults.jsx'
 import PsaAnalytics from './dashboard/psa/PsaAnalytics.jsx'
@@ -177,7 +179,9 @@ function App() {
             <Route path="mock-exams/:examId" element={<MockExamBegin />} />
           </Route>
           <Route element={<FeatureRoute flag="psa" />}>
-            <Route path="psa" element={<PsaHome />} />
+            <Route path="psa" element={<PsaDashboard />} />
+            <Route path="psa/setup" element={<PsaSetup />} />
+            <Route path="psa/mocks" element={<PsaMocks />} />
             <Route path="psa/session/:sessionId" element={<PsaSession />} />
             <Route path="psa/session/:sessionId/results" element={<PsaResults />} />
             <Route path="psa/analytics" element={<PsaAnalytics />} />

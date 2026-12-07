@@ -1,6 +1,10 @@
 import React, { useState } from 'react'
 import PsaItems from './PsaItems'
 import PsaImport from './PsaImport'
+import PsaLaunch from './PsaLaunch'
+import PsaReports from './PsaReports'
+import PsaAdjudication from './PsaAdjudication'
+import PsaVocabulary from './PsaVocabulary'
 
 const SUBTABS = [
   ['items', 'Items'],
@@ -14,6 +18,9 @@ const KEY = 'admin_psa_subtab'
 
 function readSubtab() {
   try {
+    // A link from an alert email or notification: /dashboard/admin?tab=psa&psa=reports
+    const fromUrl = new URLSearchParams(window.location.search).get('psa')
+    if (SUBTABS.some(([k]) => k === fromUrl)) return fromUrl
     const v = sessionStorage.getItem(KEY)
     return SUBTABS.some(([k]) => k === v) ? v : 'items'
   } catch {
@@ -21,7 +28,7 @@ function readSubtab() {
   }
 }
 
-/** Admin → PSA (T149). Sub-tab remembered in sessionStorage, like the question-bank admin. */
+/** Admin → PSA (T149, T173–T176). Sub-tab remembered in sessionStorage, like the question-bank admin. */
 export default function AdminPsa() {
   const [sub, setSub] = useState(readSubtab)
   const choose = (k) => {
@@ -41,19 +48,12 @@ export default function AdminPsa() {
           </button>
         ))}
       </div>
-      {sub === 'items' ? <PsaItems onImport={() => choose('import')} /> : null}
+      {sub === 'items' ? <PsaItems onImport={() => choose('import')} onLaunch={() => choose('launch')} /> : null}
       {sub === 'import' ? <PsaImport /> : null}
-      {['launch', 'reports', 'adjudication', 'vocabulary'].includes(sub) ? (
-        <div className="admin-card">
-          <p className="admin__muted">
-            {sub === 'launch'
-              ? 'Launch batches (validate coverage, activate, roll back) arrive with report handling in the next phase.'
-              : sub === 'vocabulary'
-                ? 'Vocabulary versions are managed by migration for now (starter-2026-11). Editing arrives with report handling.'
-                : 'Report handling, withdrawals and adjudication arrive in the next phase (US10).'}
-          </p>
-        </div>
-      ) : null}
+      {sub === 'launch' ? <PsaLaunch /> : null}
+      {sub === 'reports' ? <PsaReports /> : null}
+      {sub === 'adjudication' ? <PsaAdjudication /> : null}
+      {sub === 'vocabulary' ? <PsaVocabulary /> : null}
     </div>
   )
 }

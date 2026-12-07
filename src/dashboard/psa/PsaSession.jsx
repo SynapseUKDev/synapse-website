@@ -165,7 +165,7 @@ export default function PsaSession() {
         <p className="validation" role="alert">
           {s.error.code === 'NOT_FOUND' ? 'This set could not be found.' : s.error.message}
         </p>
-        <Link to="/dashboard/psa">Back to PSA home</Link>
+        <Link to="/dashboard/psa">Back to PSA Question Bank</Link>
       </div>
     )
   }

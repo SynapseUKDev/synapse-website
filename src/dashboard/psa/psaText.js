@@ -16,7 +16,7 @@ export function capMessage(task, cap) {
 
 export const EXIT_TEXT = {
   exam: 'Your answers are saved; the timer keeps running.',
-  tutor: 'You can come back to this set from PSA home.',
+  tutor: 'You can come back to this set from the PSA Question Bank.',
 }
 
 export function finishText(done, total) {
@@ -53,16 +53,6 @@ export function standardTimerSeconds(length) {
   return Math.max(60, Math.round(length * 120))
 }
 
-export const STRATEGIES = [
-  { value: 'mixed', title: 'Quick mixed', text: 'A spread across all eight sections, like the real paper.' },
-  { value: 'custom', title: 'Custom', text: 'Choose sections, settings, high-risk groups and more.' },
-]
-
-export const MODES = [
-  { value: 'tutor', title: 'Tutor', text: 'See marks and explanations after each answer' },
-  { value: 'exam', title: 'Exam', text: 'Marks and explanations appear when you finish' },
-]
-
 export const TEXT_SIZE_KEY = 'psa_text_size'
 export const TEXT_SIZES = [
   { value: 1, label: '100%' },
@@ -98,4 +88,16 @@ export function itemIntervals(caseData) {
     }
   }
   return out
+}
+
+/** FR-071: shown on the PSA Question Bank and results pages. */
+export const PRODUCT_DISCLAIMER =
+  'EduSynapse PSA practice is an independent revision resource. It is not an official or endorsed Prescribing Safety Assessment, and explanations are not patient-specific medical advice.'
+
+/** Readiness band words (FR-059). Never shown without the disclaimer the server sends. */
+export const READINESS_BANDS = {
+  needs_improvement: 'Needs improvement',
+  borderline: 'Borderline',
+  on_track: 'On track',
+  strong: 'Strong',
 }

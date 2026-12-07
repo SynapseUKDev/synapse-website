@@ -140,7 +140,10 @@ html[data-theme="dark"] .psa-root {
 .psa-root a:focus-visible,
 .psa-root input:focus-visible,
 .psa-root select:focus-visible,
-.psa-root summary:focus-visible {
+.psa-root textarea:focus-visible,
+.psa-root summary:focus-visible,
+.psa-root [tabindex]:focus-visible,
+.psa-root [role='option']:focus-visible {
   outline: 3px solid var(--blue);
   outline-offset: 3px;
 }
@@ -1620,4 +1623,21 @@ html[data-theme="dark"] .psa-root {
   width: 100%;
   font: inherit;
   resize: vertical;
+}
+
+/* ---------- Readiness, notices and disclaimer (T179, T181) ---------- */
+.psa-root .psa-readiness__band {
+  margin: 0;
+  font-size: 1.1rem;
+}
+.psa-root .psa-readiness__band strong {
+  font-size: 1.35rem;
+}
+.psa-root .psa-notice {
+  border-left: 4px solid var(--blue, #1d4ed8);
+}
+.psa-root .psa-disclaimer {
+  margin: 16px 0 0;
+  max-width: 72ch;
+  color: var(--muted, inherit);
 }

@@ -3,8 +3,10 @@ import { createPortal } from 'react-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import {
   LuBell,
+  LuClipboardCheck,
   LuClipboardList,
   LuMegaphone,
+  LuShieldAlert,
   LuUserCheck,
   LuUserPlus,
   LuX,
@@ -17,6 +19,8 @@ const TYPE_META = {
   friend_request: { label: 'Friend request', Icon: LuUserPlus },
   friend_request_accepted: { label: 'Friends', Icon: LuUserCheck },
   study_report: { label: 'Study report', Icon: LuClipboardList },
+  psa_alert: { label: 'PSA alert', Icon: LuShieldAlert },
+  psa_adjustment: { label: 'PSA update', Icon: LuClipboardCheck },
 }
 
 function typeMeta(type) {

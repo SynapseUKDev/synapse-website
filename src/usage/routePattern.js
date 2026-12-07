@@ -34,6 +34,8 @@ export const ROUTE_PATTERNS = [
   '/dashboard/mock-exams/review',
   '/dashboard/mock-exams/:examId',
   '/dashboard/psa',
+  '/dashboard/psa/setup',
+  '/dashboard/psa/mocks',
   '/dashboard/psa/session/:sessionId',
   '/dashboard/psa/session/:sessionId/results',
   '/dashboard/psa/analytics',
