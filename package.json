@@ -12,6 +12,7 @@
     "test:flashcards-v2": "vitest run tests/flashcards-v2",
     "test:topic-summaries": "vitest run tests/topic-summaries",
     "test:textbook": "vitest run tests/textbook",
+    "test:psa": "vitest run --passWithNoTests tests/psa tests/psa-admin tests/feature-flags",
     "test:highlight": "node tests/questionStemHighlight.test.mjs",
     "test:theme": "node tests/theme.test.mjs",
     "preview": "vite preview"

@@ -15,6 +15,9 @@ export default defineConfig({
       'tests/dashboard-nav/**/*.{test,spec}.{js,jsx}',
       'tests/osce/**/*.{test,spec}.{js,jsx}',
       'tests/stats/**/*.{test,spec}.{js,jsx}',
+      'tests/psa/**/*.{test,spec}.{js,jsx}',
+      'tests/psa-admin/**/*.{test,spec}.{js,jsx}',
+      'tests/feature-flags/**/*.{test,spec}.{js,jsx}',
     ],
   },
 })
