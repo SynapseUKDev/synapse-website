@@ -53,6 +53,11 @@ import MockExamResults from './dashboard/mock-exams/MockExamResults.jsx'
 import MockExamReview from './dashboard/mock-exams/MockExamReview.jsx'
 import FeatureRoute from './featureFlags/FeatureRoute.jsx'
 import PsaHome from './dashboard/psa/PsaHome.jsx'
+import PsaSession from './dashboard/psa/PsaSession.jsx'
+import PsaResults from './dashboard/psa/PsaResults.jsx'
+import PsaAnalytics from './dashboard/psa/PsaAnalytics.jsx'
+import PsaItemEditorPage from './dashboard/admin/psa/editor/PsaItemEditorPage.jsx'
+import PsaImportBatchPage from './dashboard/admin/psa/PsaImportBatchPage.jsx'
 
 // Pages that already know how to read an auth link out of the URL themselves.
 const AUTH_LANDING_PAGES = ['/auth/callback', '/auth/reset-password', '/auth/setup-account']
@@ -173,6 +178,9 @@ function App() {
           </Route>
           <Route element={<FeatureRoute flag="psa" />}>
             <Route path="psa" element={<PsaHome />} />
+            <Route path="psa/session/:sessionId" element={<PsaSession />} />
+            <Route path="psa/session/:sessionId/results" element={<PsaResults />} />
+            <Route path="psa/analytics" element={<PsaAnalytics />} />
           </Route>
           <Route element={<FeatureRoute flag="textbook" />}>
             <Route path="textbook" element={<Textbook />} />
@@ -199,6 +207,10 @@ function App() {
             <Route path="osce/group/:roomCode" element={<OsceGroupSetup />} />
             <Route path="osce/group/:roomCode/results" element={<OsceGroupResults />} />
           </Route>
+          {/* PSA admin: not behind FeatureRoute (FR-081); each page checks can_manage_psa. */}
+          <Route path="admin/psa/items/new" element={<PsaItemEditorPage />} />
+          <Route path="admin/psa/items/:itemId" element={<PsaItemEditorPage />} />
+          <Route path="admin/psa/imports/:batchId" element={<PsaImportBatchPage />} />
           <Route path="admin/osce" element={<OsceAdminPanel />} />
           <Route path="admin/osce/station/:id" element={<OsceAdminStationEditor />} />
           <Route path="settings" element={<Settings />} />

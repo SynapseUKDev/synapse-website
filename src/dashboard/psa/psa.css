@@ -1291,3 +1291,333 @@ html[data-theme="dark"] .psa-root {
     padding: 13px 10px;
   }
 }
+
+/* ---------- PSA home, builder and results (not in the demo; same tokens) ---------- */
+.psa-root.psa-page {
+  padding: 23px clamp(16px, 2.05vw, 44px) 24px;
+  display: grid;
+  gap: 16px;
+  max-width: 1280px;
+}
+.psa-root .psa-pageheader h1 {
+  margin: 0;
+}
+.psa-root .psa-pageheader .overbrand a,
+.psa-root .sessionbar .overbrand a {
+  color: inherit;
+  text-decoration: none;
+}
+.psa-root .psa-homegrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 16px;
+  align-items: start;
+}
+@media (max-width: 1000px) {
+  .psa-root .psa-homegrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.psa-root .psa-builder,
+.psa-root .psa-homeside {
+  display: grid;
+  gap: 16px;
+}
+.psa-root .psa-builder > .sidecard {
+  display: grid;
+  gap: 18px;
+}
+.psa-root fieldset.psa-cards,
+.psa-root fieldset.psa-chipgroup {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+.psa-root fieldset legend {
+  font-weight: 800;
+  margin-bottom: 8px;
+  padding: 0;
+}
+.psa-root .psa-cardgrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 10px;
+}
+.psa-root .psa-card {
+  display: grid;
+  gap: 4px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--inner);
+  cursor: pointer;
+  position: relative;
+}
+.psa-root .psa-card span {
+  color: var(--muted);
+}
+.psa-root .psa-card.is-on {
+  border-color: var(--blue);
+  box-shadow: inset 4px 0 0 var(--blue);
+}
+.psa-root .psa-card input,
+.psa-root .psa-chip input[type='radio'],
+.psa-root .psa-chip input[type='checkbox'] {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.psa-root .psa-card:has(:focus-visible),
+.psa-root .psa-chip:has(:focus-visible) {
+  outline: 3px solid var(--blue);
+  outline-offset: 2px;
+}
+/* The demo's .chipline never wraps; builder rows must, and chips must not squash their labels. */
+.psa-root .psa-builder .chipline {
+  flex-wrap: wrap;
+  align-items: stretch;
+}
+.psa-root .psa-chip {
+  display: inline-flex;
+  flex: 0 0 auto;
+  max-width: 100%;
+  white-space: nowrap;
+  font-size: 0.92rem;
+  line-height: 1.3;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--inner);
+  cursor: pointer;
+  position: relative;
+}
+.psa-root .psa-chip.is-on {
+  border-color: var(--blue);
+  background: var(--soft);
+  font-weight: 700;
+}
+.psa-root .psa-chip-count {
+  color: var(--muted);
+  font-size: 0.85em;
+}
+.psa-root .psa-lengthinput {
+  width: 3.5em;
+  padding: 2px 6px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--field);
+  color: inherit;
+  font: inherit;
+}
+.psa-root .psa-inlineselect {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.psa-root .psa-inlineselect select {
+  padding: 4px 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--field);
+  color: inherit;
+  font: inherit;
+}
+.psa-root .psa-count {
+  margin: 0;
+  font-weight: 700;
+  min-height: 1.5em;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.psa-root .psa-builder .dialogactions {
+  justify-content: flex-start;
+}
+@media (max-width: 520px) {
+  .psa-root .psa-chip {
+    white-space: normal;
+  }
+}
+.psa-root .psa-orientation ul {
+  margin: 8px 0 0;
+  padding-left: 1.2em;
+}
+.psa-root .psa-linkbutton {
+  display: inline-block;
+  text-decoration: none;
+  text-align: center;
+}
+.psa-root .psa-empty p {
+  margin: 0;
+  font-weight: 700;
+}
+.psa-root .psa-totals .metrics {
+  margin-bottom: 8px;
+}
+.psa-root .psa-resultlist {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.psa-root .psa-resultlist a {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: inherit;
+  text-decoration: none;
+  background: var(--inner);
+}
+.psa-root .psa-resultlist a:hover {
+  border-color: var(--blue);
+}
+.psa-root .psa-references {
+  padding-left: 1.2em;
+}
+.psa-root .breakdown-note {
+  display: block;
+  color: var(--muted);
+  font-weight: 400;
+}
+.psa-root .revchart th[scope='row'] {
+  text-align: left;
+  font-weight: 600;
+}
+.psa-root .rownote {
+  display: block;
+  color: var(--muted);
+  font-weight: 400;
+}
+.psa-root .revcards {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+}
+.psa-root .revcard {
+  display: grid;
+  gap: 4px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--inner);
+}
+.psa-root .revcard-checks {
+  display: flex;
+  gap: 16px;
+  margin-top: 4px;
+}
+
+/* ---------- Results queue toggle, analytics, discussion (phases 8–11) ---------- */
+.psa-root .psa-resultrow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: center;
+}
+.psa-root .psa-queuetoggle {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  font-size: 0.85rem;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.psa-root .psa-minitable th,
+.psa-root .psa-minitable td {
+  padding: 4px 6px;
+  background: transparent;
+}
+.psa-root .psa-minitable td {
+  text-align: right;
+  white-space: nowrap;
+}
+.psa-root .psa-pctcell {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.psa-root .psa-meter {
+  display: inline-block;
+  width: 72px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--soft);
+  overflow: hidden;
+}
+.psa-root .psa-meter span {
+  display: block;
+  height: 100%;
+  background: var(--blue);
+  border-radius: 999px;
+}
+.psa-root .psa-trend svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+.psa-root .psa-grid {
+  stroke: var(--line);
+  stroke-width: 1;
+}
+.psa-root .psa-axis {
+  fill: var(--muted);
+  font-size: 11px;
+}
+.psa-root .psa-trendline {
+  fill: none;
+  stroke: var(--blue);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.psa-root .psa-trendpoint {
+  fill: var(--blue);
+  stroke: var(--card);
+  stroke-width: 2;
+  cursor: pointer;
+}
+.psa-root .psa-trendpoint:focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: 2px;
+}
+.psa-root .psa-tooltip {
+  margin: 6px 0 0;
+  font-size: 0.85rem;
+  color: var(--muted);
+  min-height: 1.4em;
+}
+.psa-root .psa-comments,
+.psa-root .psa-replies {
+  list-style: none;
+  margin: 0 0 12px;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+.psa-root .psa-replies {
+  margin: 8px 0 0 16px;
+  padding-left: 10px;
+  border-left: 2px solid var(--line);
+}
+.psa-root .psa-comment p {
+  margin: 4px 0;
+  white-space: pre-wrap;
+}
+.psa-root .psa-reasonlist {
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  overflow: hidden;
+}
+.psa-root .psa-dialog textarea {
+  width: 100%;
+  font: inherit;
+  resize: vertical;
+}

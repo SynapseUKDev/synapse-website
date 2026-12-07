@@ -14,6 +14,7 @@ import AdminAnnouncements from './AdminAnnouncements'
 import AdminFlashcardsV2 from './flashcards-v2/AdminFlashcardsV2'
 import AdminOsceIssues from './AdminOsceIssues'
 import AdminFeatureFlags from './AdminFeatureFlags'
+import AdminPsa from './psa/AdminPsa'
 import './Admin.css'
 
 const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:4000'
@@ -45,7 +46,7 @@ const QBANK_SUBTAB_KEY = 'admin_qbank_subtab'
 
 export default function Admin() {
   const { user } = useOutletContext()
-  const isAdmin = !!user?.is_admin || !!user?.capabilities?.is_admin || !!user?.capabilities?.can_access_admin || !!user?.capabilities?.can_manage_osce || !!user?.capabilities?.can_manage_qbank || !!user?.capabilities?.can_manage_textbook || !!user?.capabilities?.can_manage_mock_papers
+  const isAdmin = !!user?.is_admin || !!user?.capabilities?.is_admin || !!user?.capabilities?.can_access_admin || !!user?.capabilities?.can_manage_osce || !!user?.capabilities?.can_manage_qbank || !!user?.capabilities?.can_manage_textbook || !!user?.capabilities?.can_manage_mock_papers || !!user?.capabilities?.can_manage_psa
 
   const isGlobalAdmin = !!user?.is_admin || !!user?.capabilities?.is_admin
   const canManageOsce = isGlobalAdmin || !!user?.capabilities?.can_manage_osce
@@ -53,6 +54,7 @@ export default function Admin() {
   const canManageTextbook = isGlobalAdmin || !!user?.capabilities?.can_manage_textbook
   const canManageMockPapers = isGlobalAdmin || !!user?.capabilities?.can_manage_mock_papers
   const canManageInstitutions = isGlobalAdmin || !!user?.capabilities?.can_manage_institutions
+  const canManagePsa = isGlobalAdmin || !!user?.capabilities?.can_manage_psa
 
   const [activeTab, setActiveTabState] = useState(() => {
     const saved = localStorage.getItem('admin_active_tab')
@@ -60,6 +62,7 @@ export default function Admin() {
     if (saved === 'announcements' && isGlobalAdmin) return 'announcements'
     if (saved === 'reports' && isGlobalAdmin) return 'reports'
     if (saved === 'feature-flags' && isGlobalAdmin) return 'feature-flags'
+    if (saved === 'psa' && canManagePsa) return 'psa'
     if (saved === 'osce' && canManageOsce) return 'osce'
     if (saved === 'flashcards-v2' && canManageOsce) return 'flashcards-v2'
     if (saved === 'mock-papers' && canManageMockPapers) return 'mock-papers'
@@ -70,6 +73,7 @@ export default function Admin() {
     if (canManageTextbook) return 'topic-issues'
     if (canManageMockPapers) return 'mock-papers'
     if (canManageOsce) return 'osce'
+    if (canManagePsa) return 'psa'
     return 'question-issues'
   })
 
@@ -353,6 +357,7 @@ export default function Admin() {
             {activeTab === 'announcements' && 'Announcements'}
             {activeTab === 'reports' && 'Study reports'}
             {activeTab === 'feature-flags' && 'Feature flags'}
+            {activeTab === 'psa' && 'PSA'}
             {activeTab === 'flashcards-v2' && 'Flashcards V2 review'}
             {isIssuesTab && (activeTab === 'question-issues' && ['questions', 'import', 'summaries'].includes(subTab) ? 'Question Bank' : 'Admin Issues')}
           </h1>
@@ -363,6 +368,7 @@ export default function Admin() {
             {activeTab === 'announcements' && 'Draft and publish in-app announcements. Users will see unread ones the next time they open the dashboard.'}
             {activeTab === 'reports' && 'Monthly AI study reports: run the batch, watch it finish, and see usage per month.'}
             {activeTab === 'feature-flags' && 'Switch features and pages on or off without a deploy: Off, Staff only or Everyone.'}
+            {activeTab === 'psa' && 'Create, import, edit and preview PSA items. Works while PSA is switched off for students.'}
             {activeTab === 'flashcards-v2' && 'Fix flagged cards, add images and approve them. Approved cards go live from the Flashcards page; learners only see live cards.'}
             {isIssuesTab && (activeTab === 'question-issues' && subTab === 'import'
               ? 'Validate generated question files, review every record, then import the ones you choose as inactive drafts.'
@@ -442,6 +448,15 @@ export default function Admin() {
             Study reports
           </button>
         )}
+        {canManagePsa && (
+          <button
+            type="button"
+            className={activeTab === 'psa' ? 'is-active' : ''}
+            onClick={() => setActiveTab('psa')}
+          >
+            PSA
+          </button>
+        )}
         {isGlobalAdmin && (
           <button
             type="button"
@@ -477,7 +492,7 @@ export default function Admin() {
         )}
       </div>
 
-      {activeTab !== 'institutions' && activeTab !== 'reports' && activeTab !== 'announcements' && activeTab !== 'flashcards-v2' && activeTab !== 'feature-flags' && (
+      {activeTab !== 'institutions' && activeTab !== 'reports' && activeTab !== 'announcements' && activeTab !== 'flashcards-v2' && activeTab !== 'feature-flags' && activeTab !== 'psa' && (
         <div className="admin-subtabs">
           {activeTab === 'question-issues' && (
             <button
@@ -545,6 +560,7 @@ export default function Admin() {
 
       {activeTab === 'announcements' && <AdminAnnouncements />}
       {activeTab === 'feature-flags' && isGlobalAdmin && <AdminFeatureFlags />}
+      {activeTab === 'psa' && canManagePsa && <AdminPsa />}
 
       {activeTab === 'reports' && <AdminStudyReports />}
 

@@ -103,12 +103,15 @@ export const countAvailable = (filters, { signal } = {}) =>
 // ---------- Vocabulary ----------
 export const searchProducts = ({ q, formType, version, page = 1 }, { signal } = {}) =>
   request('/vocabulary/products', { query: { q, form_type: formType, version, page }, signal })
+export const getProductsByIds = ({ ids, version }, { signal } = {}) =>
+  request('/vocabulary/products', { query: { ids: ids.join(','), version }, signal })
 export const getChoices = ({ kind, version }, { signal } = {}) =>
   request('/vocabulary/choices', { query: { kind, version }, signal })
 
 // ---------- Sessions ----------
 export const createSession = (payload) =>
   request('/sessions', { method: 'POST', body: { idempotency_key: newIdempotencyKey(), ...payload } })
+export const getActiveSession = ({ signal } = {}) => request('/sessions/active', { signal })
 export const getSession = (sessionId, { signal } = {}) =>
   request(`/sessions/${encodeURIComponent(sessionId)}`, { signal })
 export const getPosition = (sessionId, position, { signal } = {}) =>
@@ -145,8 +148,8 @@ export const getReview = (sessionId, position, { signal } = {}) =>
 
 // ---------- Review queue and analytics ----------
 export const getReviewQueue = ({ signal } = {}) => request('/review-queue', { signal })
-export const setManualReview = (itemId, add) =>
-  request('/review-queue/manual', { method: 'PUT', body: { item_id: itemId, add } })
+export const setManualReview = (sessionId, position, include) =>
+  request('/review-queue/manual', { method: 'PUT', body: { session_id: sessionId, position, include } })
 export const getMyAnalytics = ({ view = 'latest' } = {}, { signal } = {}) =>
   request('/analytics/me', { query: { view }, signal })
 
