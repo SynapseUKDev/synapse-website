@@ -100,6 +100,10 @@ export const getCatalogFilters = ({ signal } = {}) => request('/catalog/filters'
 export const countAvailable = (filters, { signal } = {}) =>
   request('/catalog/count', { method: 'POST', body: { filters }, signal })
 
+// ---------- Dashboard ----------
+export const getDashboard = ({ signal } = {}) => request('/dashboard', { signal })
+export const getPapers = ({ signal } = {}) => request('/dashboard/papers', { signal })
+
 // ---------- Vocabulary ----------
 export const searchProducts = ({ q, formType, version, page = 1 }, { signal } = {}) =>
   request('/vocabulary/products', { query: { q, form_type: formType, version, page }, signal })

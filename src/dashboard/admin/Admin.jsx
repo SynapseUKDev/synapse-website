@@ -57,6 +57,12 @@ export default function Admin() {
   const canManagePsa = isGlobalAdmin || !!user?.capabilities?.can_manage_psa
 
   const [activeTab, setActiveTabState] = useState(() => {
+    // PSA alert links open /dashboard/admin?tab=psa&psa=reports.
+    try {
+      if (new URLSearchParams(window.location.search).get('tab') === 'psa' && canManagePsa) return 'psa'
+    } catch {
+      // ignore
+    }
     const saved = localStorage.getItem('admin_active_tab')
     if (saved === 'institutions' && canManageInstitutions) return 'institutions'
     if (saved === 'announcements' && isGlobalAdmin) return 'announcements'

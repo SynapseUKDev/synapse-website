@@ -14,7 +14,7 @@ function when(v) {
 }
 
 /** Items list (T150): filters, status in words and colour, New item, bulk selection of drafts. */
-export default function PsaItems({ onImport }) {
+export default function PsaItems({ onImport, onLaunch }) {
   const navigate = useNavigate()
   const [filters, setFilters] = useState({ status: '', type: '', setting: '', high_risk: '', validation: '', q: '' })
   const [data, setData] = useState(null)
@@ -47,13 +47,27 @@ export default function PsaItems({ onImport }) {
       return n
     })
 
-  const addToLaunch = () => {
+  const addToLaunch = async () => {
     const rows = (data?.items || []).filter((r) => selected.has(r.item_id))
     const ok = rows.filter((r) => r.open_draft?.validation_passed)
     const bad = rows.filter((r) => !r.open_draft?.validation_passed)
-    setBulkNote(
-      `${ok.length} draft${ok.length === 1 ? '' : 's'} pass validation${bad.length ? `; not eligible: ${bad.map((r) => r.external_id).join(', ')}` : ''}. Launch batches open in the next phase (US10).`
-    )
+    if (!ok.length) {
+      setBulkNote(`None of the selected items has a passing draft${bad.length ? ` (${bad.map((r) => r.external_id).join(', ')})` : ''}.`)
+      return
+    }
+    const name = window.prompt(`Name the launch batch (${ok.length} passing draft${ok.length === 1 ? '' : 's'}):`)
+    if (!name || !name.trim()) return
+    try {
+      await api.createLaunchBatch({ name: name.trim(), itemVersionIds: ok.map((r) => r.open_draft.version_id) })
+      setBulkNote(
+        `Batch “${name.trim()}” created with ${ok.length} draft(s)${bad.length ? `; left out: ${bad.map((r) => r.external_id).join(', ')}` : ''}.`
+      )
+      setSelected(new Set())
+      onLaunch?.()
+    } catch (e) {
+      const offenders = e.details?.offenders
+      setBulkNote(offenders ? `${e.message} ${offenders.map((o) => `${o.external_id}: ${o.problem.replace(/_/g, ' ')}`).join('; ')}` : e.message)
+    }
   }
 
   return (

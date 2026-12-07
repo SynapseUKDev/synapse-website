@@ -71,8 +71,11 @@ export const previewVersion = (versionId, view = 'candidate') =>
   request(`/item-versions/${encodeURIComponent(versionId)}/preview`, { query: { view } })
 export const scorePreview = (versionId, response, record) =>
   request(`/item-versions/${encodeURIComponent(versionId || 'new')}/score-preview`, { method: 'POST', body: { response, record } })
-export const publishVersion = (versionId, { releaseNote, regrade = 'none' }) =>
-  request(`/item-versions/${encodeURIComponent(versionId)}/publish`, { method: 'POST', body: { release_note: releaseNote, regrade } })
+export const publishVersion = (versionId, { releaseNote, regrade = 'none' } = {}) =>
+  request(`/item-versions/${encodeURIComponent(versionId)}/publish`, {
+    method: 'POST',
+    body: releaseNote ? { release_note: releaseNote, regrade } : { regrade },
+  })
 
 // Assets
 export function uploadAsset(versionId, file, { altText, credit, assetType = 'image' }) {
@@ -100,3 +103,39 @@ export const undoImport = (batchId, reason) => request(`/imports/${encodeURIComp
 // Pickers
 export const searchVocab = ({ kind, q, version }) => request('/vocabulary/search', { query: { kind, q, version } })
 export const searchAnchors = (q) => request('/textbook-anchors', { query: { q } })
+
+// Launch batches (US10)
+export const listLaunchBatches = () => request('/launch-batches')
+export const getLaunchBatch = (id) => request(`/launch-batches/${encodeURIComponent(id)}`)
+export const createLaunchBatch = ({ name, itemVersionIds, fromImportBatchId }) =>
+  request('/launch-batches', {
+    method: 'POST',
+    body: fromImportBatchId ? { name, from_import_batch_id: fromImportBatchId } : { name, item_version_ids: itemVersionIds },
+  })
+export const validateLaunchBatch = (id) => request(`/launch-batches/${encodeURIComponent(id)}/validate`, { method: 'POST', body: {} })
+export const activateLaunchBatch = (id, note) =>
+  request(`/launch-batches/${encodeURIComponent(id)}/activate`, { method: 'POST', body: note ? { clinical_release_note: note } : {} })
+export const rollbackLaunchBatch = (id, reason) =>
+  request(`/launch-batches/${encodeURIComponent(id)}/rollback`, { method: 'POST', body: { reason } })
+export const getCoverage = (release = 'current') => request('/coverage', { query: { release } })
+
+// Reports, withdrawals and corrections
+export const listReports = (query) => request('/reports', { query })
+export const getReport = (id) => request(`/reports/${encodeURIComponent(id)}`)
+export const updateReport = (id, patch) => request(`/reports/${encodeURIComponent(id)}`, { method: 'PATCH', body: patch })
+export const quarantineVersion = (versionId, reason) =>
+  request(`/item-versions/${encodeURIComponent(versionId)}/quarantine`, { method: 'POST', body: { reason } })
+export const restoreVersion = (versionId, reason) =>
+  request(`/item-versions/${encodeURIComponent(versionId)}/restore`, { method: 'POST', body: { reason } })
+export const regradeVersion = (versionId, body) =>
+  request(`/item-versions/${encodeURIComponent(versionId)}/regrade`, { method: 'POST', body })
+export const itemStats = (itemId) => request(`/stats/items/${encodeURIComponent(itemId)}`)
+
+// Adjudication
+export const listAdjudications = (status = 'open') => request('/adjudications', { query: { status } })
+export const ruleAdjudication = (id, ruling) => request(`/adjudications/${encodeURIComponent(id)}/rule`, { method: 'POST', body: ruling })
+
+// Vocabulary
+export const listVocabVersions = () => request('/vocabulary')
+export const vocabEntries = (version, kind, q) => request(`/vocabulary/${encodeURIComponent(version)}/entries`, { query: { kind, q } })
+export const importVocabulary = (body) => request('/vocabulary/import', { method: 'POST', body })

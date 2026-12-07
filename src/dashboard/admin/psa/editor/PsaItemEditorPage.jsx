@@ -15,7 +15,6 @@ import HistorySection from './sections/HistorySection'
 import JsonSection from './sections/JsonSection'
 import PsaEditorPreview from './PsaEditorPreview'
 import PsaValidationList from './PsaValidationList'
-import PsaPublishDialog from './PsaPublishDialog'
 import { conflictMessage } from './editorText'
 
 /**
@@ -43,8 +42,6 @@ export default function PsaItemEditorPage() {
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
   const [conflict, setConflict] = useState('')
-  const [publishOpen, setPublishOpen] = useState(false)
-  const [publishError, setPublishError] = useState('')
   const [previewResponse, setPreviewResponse] = useState({})
 
   const load = useCallback(async () => {
@@ -181,16 +178,36 @@ export default function PsaItemEditorPage() {
     }
   }
 
-  const publish = async ({ releaseNote, regrade }) => {
+  // Publish like the question bank: one confirm. Unsaved changes are saved first. If earlier
+  // attempts used the old version, a second confirm offers to re-mark them (Cancel keeps scores).
+  const publish = async () => {
+    if (!window.confirm(`Publish v${form.version_number}? Learners will see it straight away.`)) return
+    const affected = version?.affected_attempts || 0
+    const regrade =
+      affected > 0 &&
+      window.confirm(`${affected} earlier attempt(s) used the old version. Re-mark them against this one? Cancel keeps their scores as they are.`)
+        ? 'rescore'
+        : 'none'
     setBusy(true)
-    setPublishError('')
+    setError('')
+    setMessage('')
     try {
-      await api.publishVersion(version.version_id, { releaseNote, regrade })
-      setPublishOpen(false)
+      if (dirty) {
+        const out = await api.saveVersion(version.version_id, version.edit_revision, formToRecord(form))
+        setVersion((v) => ({ ...v, edit_revision: out.edit_revision }))
+        setIssues(out.validation?.issues || [])
+        setDirty(false)
+        if (!out.validation?.passed) {
+          setError('Saved, but fix the issues listed before publishing.')
+          return
+        }
+      }
+      await api.publishVersion(version.version_id, { regrade })
       await load()
-      setMessage('Published. Students now see this version.')
+      setMessage(regrade === 'rescore' ? `Published and re-marked ${affected} earlier attempt(s).` : 'Published. Learners now see this version.')
     } catch (e) {
-      setPublishError(e.message)
+      if (e.code === 'PSA_DRAFT_CONFLICT') setConflict(conflictMessage(e.details))
+      else setError(e.message)
       if (e.details?.issues) setIssues(e.details.issues)
     } finally {
       setBusy(false)
@@ -299,8 +316,8 @@ export default function PsaItemEditorPage() {
                 {busy ? 'Saving…' : 'Save draft'}
               </button>
               {canPublish ? (
-                <button type="button" className="admin-btn-issue" onClick={() => setPublishOpen(true)} disabled={busy || dirty}>
-                  Publish…
+                <button type="button" className="admin-btn-issue" onClick={publish} disabled={busy}>
+                  Publish
                 </button>
               ) : null}
             </>
@@ -348,16 +365,6 @@ export default function PsaItemEditorPage() {
           <PsaValidationList issues={issues} onGo={goToIssue} />
         </aside>
       </div>
-
-      <PsaPublishDialog
-        open={publishOpen}
-        versionNumber={versionNumber}
-        affectedAttempts={version?.affected_attempts}
-        busy={busy}
-        error={publishError}
-        onPublish={publish}
-        onClose={() => setPublishOpen(false)}
-      />
     </div>
   )
 }

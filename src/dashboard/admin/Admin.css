@@ -1091,3 +1091,247 @@ html[data-theme="dark"] .psa-ed-fail {
   clip: rect(0 0 0 0);
   white-space: nowrap;
 }
+
+/* ---------- PSA governance (T173–T176) ---------- */
+.psa-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+.psa-gov-panel {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid var(--syn-border);
+  border-radius: 10px;
+  min-width: 0;
+}
+.psa-gov-panel h3,
+.psa-gov-panel h4 {
+  margin: 4px 0 0;
+}
+.psa-gov-panel label,
+.psa-gov-panel select,
+.psa-gov-panel input,
+.psa-gov-panel textarea {
+  max-width: 100%;
+}
+.psa-gov-panel input:not([type='checkbox']):not([type='radio']):not([type='file']),
+.psa-gov-panel select,
+.psa-gov-panel textarea {
+  width: 100%;
+  min-width: 0;
+  padding: 6px 8px;
+  border: 1px solid var(--syn-border);
+  border-radius: 8px;
+  background: var(--surface-card);
+  color: inherit;
+  font: inherit;
+}
+.psa-gov-report {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.psa-gov-cols {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 12px;
+  align-items: start;
+}
+.psa-gov-cols table caption,
+.psa-gov-panel table caption {
+  text-align: left;
+  font-weight: 700;
+  padding-bottom: 4px;
+}
+.psa-gov-facts {
+  margin: 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 4px;
+}
+.psa-gov-ok,
+.psa-gov-bad {
+  font-weight: 700;
+  white-space: nowrap;
+}
+.psa-gov-ok {
+  color: #166534;
+}
+.psa-gov-bad {
+  color: #b91c1c;
+}
+.psa-gov-tag {
+  font-size: 0.85em;
+  font-weight: 600;
+}
+.psa-gov-preview {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.psa-gov-preview pre {
+  max-height: 260px;
+  overflow: auto;
+  padding: 8px;
+  background: rgba(15, 23, 42, 0.05);
+  border-radius: 6px;
+  font-size: 0.8rem;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.psa-gov-history {
+  margin: 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 2px;
+}
+.psa-gov-inline {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+}
+.psa-gov-link {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.psa-admin button:focus-visible,
+.psa-admin select:focus-visible,
+.psa-admin input:focus-visible,
+.psa-admin textarea:focus-visible,
+.psa-admin a:focus-visible {
+  outline: 3px solid var(--admin-focus-ring);
+  outline-offset: 2px;
+}
+html[data-theme='dark'] .psa-gov-ok {
+  color: #4ade80;
+}
+html[data-theme='dark'] .psa-gov-bad {
+  color: #f87171;
+}
+html[data-theme='dark'] .psa-gov-preview pre {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+/* ---------- PSA admin: match the rest of admin ---------- */
+/* Sub-tabs (PSA sections, editor tabs, preview views) look like the other admin sub-tabs. */
+.admin-subtabs > button:not(.admin-subtab-btn) {
+  background: none;
+  border: none;
+  border-bottom: 2.5px solid transparent;
+  border-radius: 0;
+  padding: 4px 0;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--syn-muted);
+  cursor: pointer;
+}
+.admin-subtabs > button:not(.admin-subtab-btn).is-active,
+.admin-subtabs > button:not(.admin-subtab-btn)[aria-selected='true'],
+.admin-subtabs > button:not(.admin-subtab-btn)[aria-pressed='true'] {
+  font-weight: 800;
+  color: var(--syn-navy-700);
+  border-bottom: 3px solid var(--admin-select-ring);
+}
+.admin-subtabs {
+  flex-wrap: wrap;
+}
+
+/* Section cards: no stray heading margins, tighter header. */
+.psa-admin .admin-card.psa-ed-section {
+  gap: 12px;
+}
+.psa-admin .psa-ed-section > h2,
+.psa-admin .psa-ed-header h2,
+.psa-admin .psa-ed-section > p,
+.psa-gov-panel > p {
+  margin: 0;
+}
+.psa-admin .psa-ed-header {
+  align-items: center;
+  margin-bottom: 0;
+}
+.psa-gov-panel h3 {
+  margin: 0;
+  font-size: 16px;
+}
+
+/* Labels and fields: same look as admin forms (label above, 10px radius inputs). */
+.psa-admin .psa-ed-grid label,
+.psa-admin .psa-ed-filters label,
+.psa-gov-panel > label {
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--syn-navy-700);
+}
+.psa-admin .psa-ed-grid {
+  align-items: start;
+  gap: 12px;
+}
+.psa-admin .psa-ed-grid input:not([type='checkbox']):not([type='radio']):not([type='file']),
+.psa-admin .psa-ed-grid select,
+.psa-admin .psa-ed-filters input,
+.psa-admin .psa-ed-filters select,
+.psa-gov-panel input:not([type='checkbox']):not([type='radio']):not([type='file']),
+.psa-gov-panel select,
+.psa-gov-panel textarea,
+.psa-admin .psa-gov-inline select {
+  width: 100%;
+  min-width: 0;
+  padding: 9px 12px;
+  border: 1px solid var(--syn-border);
+  border-radius: 10px;
+  background: var(--surface-card);
+  color: var(--syn-navy-700);
+  font: inherit;
+  font-weight: 500;
+}
+.psa-admin .psa-gov-inline select {
+  width: auto;
+}
+.psa-admin input[type='file'] {
+  font: inherit;
+  font-weight: 500;
+}
+
+/* Buttons keep their natural width; grids and panels must not stretch them. */
+.psa-gov-panel > button,
+.psa-gov-panel > a,
+.psa-admin .psa-ed-section > button,
+.psa-gov-panel > .psa-ed-rowactions,
+.psa-ed-fieldset > button {
+  justify-self: start;
+}
+.psa-admin .admin-btn-issue {
+  font-size: 14px;
+}
+.psa-admin .psa-ed-table .admin-btn-issue,
+.psa-admin .psa-ed-rowactions .admin-btn-issue {
+  padding: 6px 12px;
+}
+.psa-admin .psa-ed-table th,
+.psa-admin .psa-ed-table td {
+  vertical-align: middle;
+}
+.psa-admin .psa-ed-table thead th {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--syn-muted);
+}

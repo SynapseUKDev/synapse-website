@@ -3,7 +3,7 @@ import { Link, useParams } from 'react-router-dom'
 import LoadingScreen from '../../components/loading/LoadingScreen.jsx'
 import './psa.css'
 import * as psaApi from './psaApi'
-import { STATE_WORDS } from './psaText'
+import { PRODUCT_DISCLAIMER, READINESS_BANDS, STATE_WORDS } from './psaText'
 
 /**
  * Set results (T101): totals (marked provisional while items await marking), marks by section and
@@ -91,6 +91,24 @@ export default function PsaResults() {
         {t.excluded_max ? <p className="small">Withdrawn questions ({t.excluded_max} marks) don't count towards your total.</p> : null}
       </section>
 
+      {results.adjustment_notice ? (
+        <section className="sidecard psa-notice" role="status">
+          <h2>Marks updated after review</h2>
+          <p className="sidetext">{results.adjustment_notice}</p>
+        </section>
+      ) : null}
+
+      {results.readiness ? (
+        <section className="sidecard psa-readiness" aria-labelledby="psa-readiness-title">
+          <h2 id="psa-readiness-title">Indicative readiness</h2>
+          <p className="psa-readiness__band">
+            <strong>{READINESS_BANDS[results.readiness.band] || results.readiness.band}</strong>
+            <span> · {results.readiness.percent}% of 200 marks</span>
+          </p>
+          <p className="small">{results.readiness.disclaimer}</p>
+        </section>
+      ) : null}
+
       <section className="sidecard">
         <h2>By section</h2>
         <div className="tablewrap">
@@ -127,6 +145,7 @@ export default function PsaResults() {
                 <span>
                   {p.position}. {p.section_label}
                   {p.flagged ? ' · flagged' : ''}
+                  {p.adjusted ? ' · updated after review' : ''}
                 </span>
                 <span>
                   {p.state === 'pending'
@@ -158,6 +177,7 @@ export default function PsaResults() {
           Start another set
         </Link>
       </div>
+      <p className="psa-disclaimer small">{PRODUCT_DISCLAIMER}</p>
     </div>
   )
 }
