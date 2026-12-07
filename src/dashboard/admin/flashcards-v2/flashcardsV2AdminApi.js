@@ -9,7 +9,7 @@ import { authenticatedFetch } from '../../../auth/token'
 const API_BASE = (import.meta.env.VITE_API_URL || 'http://localhost:4000').replace(/\/$/, '')
 const ADMIN_PATH = '/flashcards/v2/admin'
 
-const STALE_CODES = new Set(['STALE_VERSION', 'STALE_RUN', 'RETIRE_STALE_RUN', 'IMPORT_STALE_RUN'])
+const STALE_CODES = new Set(['STALE_VERSION', 'STALE_RUN', 'RETIRE_STALE_RUN', 'IMPORT_STALE_RUN', 'MEDIA_STALE_VERSION'])
 
 // The card workflow RPC codes come back with the code itself as `error`; these say it in words.
 const CODE_MESSAGES = {
@@ -18,6 +18,9 @@ const CODE_MESSAGES = {
   APPROVE_ALREADY_APPROVED: 'This card is already approved.',
   APPROVE_CARD_NOT_FOUND: 'This card no longer exists or was discarded.',
   DISCARD_CARD_NOT_FOUND: 'This card no longer exists or was discarded.',
+  MEDIA_LIMIT_REACHED: 'This side already has 5 images.',
+  MEDIA_ORDER_MISMATCH: 'The images changed; reload.',
+  MEDIA_ASSET_NOT_FOUND: 'That image was already removed; reload.',
 }
 
 export class FlashcardsAdminApiError extends Error {
@@ -190,15 +193,12 @@ export function pushAllLive() {
 }
 
 /**
- * POST /cards/:id/media (multipart: file, expectedVersion, alt, side, attribution?, license?,
- * sourceUrl?) → 201 {cardId, side, asset: {id, url, alt, width, height, attribution, license,
- * sourceUrl}, contentVersion, qaStatus}. Attaching replaces that side's image. 409 STALE_VERSION;
- * 413 IMAGE_TOO_LARGE; 400 with an IMAGE_* / MEDIA_ARGS_INVALID code when refused. Blank optional
- * fields are left out (the server stores them as null).
+ * POST /cards/:id/media multipart (file, expectedMediaVersion, side, alt, attribution?, license?, sourceUrl?) — appends
+ * the image to that side → {cardId, side, asset, mediaVersion, contentVersion, qaStatus, isLive, media?}.
  */
-export function uploadCardMedia(cardId, { file, alt, side = 'front', attribution, license, sourceUrl, expectedVersion }) {
+export function uploadCardMedia(cardId, { file, alt, side = 'front', attribution, license, sourceUrl, expectedMediaVersion }) {
   const form = new FormData()
-  form.append('expectedVersion', String(expectedVersion))
+  form.append('expectedMediaVersion', String(expectedMediaVersion))
   form.append('side', side)
   form.append('alt', alt)
   const optional = { attribution, license, sourceUrl }
@@ -209,9 +209,23 @@ export function uploadCardMedia(cardId, { file, alt, side = 'front', attribution
   return request(`/cards/${seg(cardId)}/media`, { method: 'POST', body: form })
 }
 
-/** DELETE /cards/:id/media?side=front|back {expectedVersion} → {cardId, contentVersion, qaStatus}. */
-export function removeCardMedia(cardId, { side = 'front', expectedVersion }) {
-  return request(`/cards/${seg(cardId)}/media?side=${seg(side)}`, { method: 'DELETE', body: { expectedVersion } })
+/** DELETE /cards/:id/media/:assetId {expectedMediaVersion} → {cardId, mediaVersion, contentVersion, qaStatus, isLive, media?}. */
+export function removeCardImage(cardId, assetId, { expectedMediaVersion }) {
+  return request(`/cards/${seg(cardId)}/media/${seg(assetId)}`, { method: 'DELETE', body: { expectedMediaVersion } })
+}
+
+/** PUT /cards/:id/media/order {expectedMediaVersion, side, assetIds} — the side's whole new order. */
+export function reorderCardImages(cardId, { side, assetIds, expectedMediaVersion }) {
+  return request(`/cards/${seg(cardId)}/media/order`, { method: 'PUT', body: { expectedMediaVersion, side, assetIds } })
+}
+
+/** PATCH /cards/:id/media/:assetId — alt text and credit of one image; blank optional fields clear them. */
+export function updateCardImage(cardId, assetId, { alt, attribution, license, sourceUrl, expectedMediaVersion }) {
+  const trim = (v) => (typeof v === 'string' ? v.trim() : '')
+  return request(`/cards/${seg(cardId)}/media/${seg(assetId)}`, {
+    method: 'PATCH',
+    body: { expectedMediaVersion, alt: trim(alt), attribution: trim(attribution), license: trim(license), sourceUrl: trim(sourceUrl) },
+  })
 }
 
 // ---- Learner reports (backend flashcardsV2ReportRoutes.ts) ----

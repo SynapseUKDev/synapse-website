@@ -1,0 +1,47 @@
+/* Flashcards V2: several images on one card side, one at a time. */
+.fc2-carousel { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 8px; outline: none; }
+.fc2-carousel:focus-visible { outline: 2px solid #4f46e5; outline-offset: 4px; border-radius: 14px; }
+.fc2-carousel--back { margin-bottom: 12px; }
+
+.fc2-carousel__stage {
+  position: relative; width: 100%; min-height: 160px;
+  display: grid; place-items: center; border-radius: 12px; overflow: hidden;
+  touch-action: pan-y; user-select: none;
+}
+.fc2-carousel__slide { display: grid; place-items: center; width: 100%; }
+.fc2-carousel__img { display: block; }
+
+.fc2-carousel__arrow {
+  position: absolute; top: 50%; transform: translateY(-50%);
+  width: 44px; height: 44px; border-radius: 50%; padding: 0;
+  display: grid; place-items: center; cursor: pointer;
+  border: 1px solid var(--syn-border); background: rgba(255, 255, 255, 0.94); color: var(--syn-navy-700, #0b1637);
+  box-shadow: 0 2px 8px rgba(11, 22, 55, 0.12);
+}
+.fc2-carousel__arrow--prev { left: 8px; }
+.fc2-carousel__arrow--next { right: 8px; }
+.fc2-carousel__arrow:focus-visible { outline: 2px solid #4f46e5; outline-offset: 2px; }
+
+.fc2-carousel__counter {
+  position: absolute; top: 8px; right: 8px; padding: 3px 10px; border-radius: 999px;
+  background: rgba(11, 22, 55, 0.72); color: #fff; font-size: 12px; font-weight: 700;
+}
+
+.fc2-carousel__dots { display: flex; justify-content: center; gap: 2px; }
+.fc2-carousel__dot {
+  width: 24px; height: 24px; padding: 0; border: 0; background: transparent;
+  display: grid; place-items: center; cursor: pointer;
+}
+.fc2-carousel__dot span { display: block; width: 8px; height: 8px; border-radius: 999px; background: #cbd5e1; transition: width .2s ease; }
+.fc2-carousel__dot[aria-current='true'] span { width: 20px; background: #4f46e5; }
+.fc2-carousel__dot:focus-visible { outline: 2px solid #4f46e5; border-radius: 6px; }
+
+/* Phones: swipe instead of arrows; bigger dot targets. */
+@media (max-width: 600px) {
+  .fc2-carousel__arrow { display: none; }
+  .fc2-carousel__dot { width: 28px; height: 28px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fc2-carousel__dot span { transition: none; }
+}

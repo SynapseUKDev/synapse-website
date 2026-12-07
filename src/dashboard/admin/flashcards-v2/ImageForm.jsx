@@ -6,10 +6,10 @@ import { ALT_HELP, IMAGE_LIMITS, IMAGE_TYPES, MAX_IMAGE_MB, validateImageForm } 
  * page Manage mode). It validates before anything is sent; the owner does the upload.
  *
  * side 'front' | 'back' (labels only); busy; initial {alt, attribution, license, sourceUrl} to prefill;
- * onSubmit({file, alt, attribution, license, sourceUrl}) with trimmed text; onCancel() (button shown
- * only when given).
+ * withFile false edits an image's text only (no file input, file: null); onSubmit({file, alt,
+ * attribution, license, sourceUrl}) with trimmed text; onCancel() (button shown only when given).
  */
-export default function ImageForm({ side = 'front', busy = false, initial, onSubmit, onCancel }) {
+export default function ImageForm({ side = 'front', busy = false, initial, withFile = true, onSubmit, onCancel }) {
   const [file, setFile] = useState(null)
   const [values, setValues] = useState(() => ({
     alt: initial?.alt ?? '',
@@ -19,23 +19,24 @@ export default function ImageForm({ side = 'front', busy = false, initial, onSub
   }))
   const [problems, setProblems] = useState([])
   const fileRef = useRef(null)
+  const altRef = useRef(null)
   const ids = { file: useId(), alt: useId(), help: useId(), attribution: useId(), license: useId(), sourceUrl: useId() }
   const sideLabel = side === 'back' ? 'Back' : 'Front'
 
   useEffect(() => {
-    fileRef.current?.focus()
-  }, [])
+    ;(withFile ? fileRef : altRef).current?.focus()
+  }, [withFile])
 
   const set = (key) => (event) => setValues((v) => ({ ...v, [key]: event.target.value }))
 
   function submit(event) {
     event.preventDefault()
     if (busy) return
-    const found = validateImageForm({ file, ...values })
+    const found = validateImageForm({ file, ...values, requireFile: withFile })
     setProblems(found)
     if (found.length > 0) return
     onSubmit?.({
-      file,
+      file: withFile ? file : null,
       alt: values.alt.trim(),
       attribution: values.attribution.trim(),
       license: values.license.trim(),
@@ -45,22 +46,27 @@ export default function ImageForm({ side = 'front', busy = false, initial, onSub
 
   return (
     <form className="fcv2a-media__form" aria-label={`${sideLabel} image form`} onSubmit={submit} noValidate>
-      <label className="fcv2a-label" htmlFor={ids.file}>
-        {`${sideLabel} image file (PNG, JPEG or WebP, up to ${MAX_IMAGE_MB} MB)`}
-      </label>
-      <input
-        id={ids.file}
-        ref={fileRef}
-        type="file"
-        accept={IMAGE_TYPES.join(',')}
-        onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-        disabled={busy}
-      />
+      {withFile && (
+        <>
+          <label className="fcv2a-label" htmlFor={ids.file}>
+            {`${sideLabel} image file (PNG, JPEG or WebP, up to ${MAX_IMAGE_MB} MB)`}
+          </label>
+          <input
+            id={ids.file}
+            ref={fileRef}
+            type="file"
+            accept={IMAGE_TYPES.join(',')}
+            onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+            disabled={busy}
+          />
+        </>
+      )}
       <label className="fcv2a-label" htmlFor={ids.alt}>
         Alt text
       </label>
       <input
         id={ids.alt}
+        ref={altRef}
         type="text"
         className="fcv2a-media__alt"
         value={values.alt}
@@ -121,7 +127,7 @@ export default function ImageForm({ side = 'front', busy = false, initial, onSub
       )}
       <div className="fcv2a-row">
         <button type="submit" className="admin-btn-issue" disabled={busy}>
-          {busy ? 'Uploading…' : `Upload ${side} image`}
+          {withFile ? (busy ? 'Uploading…' : `Upload ${side} image`) : busy ? 'Saving…' : `Save ${side} image`}
         </button>
         {onCancel && (
           <button type="button" className="admin-btn-issue admin-btn-issue--ghost" onClick={onCancel} disabled={busy}>

@@ -1,12 +1,14 @@
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
-import ImageCredit from './ImageCredit'
+import ImageCarousel from './ImageCarousel'
+import { sideImages } from './sideImages'
 import { plainQuestion } from './plainQuestion'
 
 // One card. The FRONT is the plain-text question and nothing else: no specialty, topic or category
 // header, because a diagnosis question with its topic printed above it has already given the answer
 // away. The BACK is safe GFM: raw HTML is skipped (never interpreted), links render as their text and
-// images come only from the card's own `media` ({front, back}, each side {url, alt, attribution, license, sourceUrl} or null), never from the Markdown.
+// images come only from the card's own `media` (frontImages / backImages: each side's ordered images, up to 5;
+// front / back: the cover), never from the Markdown.
 
 const QA_LABEL = {
   validated: 'Validated',
@@ -62,30 +64,17 @@ function AdminBadge({ card }) {
   )
 }
 
-/** One card image with its credit line; null when that side has no image. */
-function CardImage({ image, side }) {
-  if (!image?.url) return null
-  return (
-    <figure className={`fc2-card__figure fc2-card__figure--${side}`}>
-      <img className="fc2-card__media" src={image.url} alt={image.alt || ''} loading="lazy" />
-      <figcaption className="fc2-card__credit">
-        <ImageCredit image={image} className="fc2-card__credit-line" />
-      </figcaption>
-    </figure>
-  )
-}
-
 export default function StudyCard({ card, revealed, showAdminBadge = false, answerRef }) {
   return (
     <article className="fc2-card ph-no-capture" aria-label="Flashcard">
       <div className="fc2-card__front">
         {showAdminBadge && <AdminBadge card={card} />}
-        <CardImage image={card.media?.front} side="front" />
+        <ImageCarousel images={sideImages(card.media, 'front')} label="Question images" resetKey={card.id} side="front" />
         <p className="fc2-question">{plainQuestion(card.question)}</p>
       </div>
       {revealed && (
         <div className="fc2-card__answer" role="region" aria-label="Answer" tabIndex={-1} ref={answerRef}>
-          <CardImage image={card.media?.back} side="back" />
+          <ImageCarousel images={sideImages(card.media, 'back')} label="Answer images" resetKey={card.id} side="back" />
           <CardAnswer markdown={card.answerMarkdown} />
         </div>
       )}

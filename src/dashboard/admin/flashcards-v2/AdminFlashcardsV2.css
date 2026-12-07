@@ -114,3 +114,22 @@
 .fcv2a-details[open] summary { margin-bottom: 6px; }
 .fcv2a-tag--live { color: #047857; }
 .fcv2a-tag--notlive { color: var(--syn-muted); }
+
+/* Card images: an ordered list per side (sql/120 carousels). */
+.fcv2a-images__head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.fcv2a-images { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.fcv2a-images__row {
+  display: flex; align-items: center; gap: 10px; padding: 8px;
+  border: 1px solid var(--syn-border, #e4e6ef); border-radius: 12px;
+}
+.fcv2a-images__pos { width: 20px; text-align: center; font-weight: 800; color: #4f46e5; }
+.fcv2a-images__thumb { width: 88px; height: 60px; flex-shrink: 0; object-fit: cover; border-radius: 8px; background: #e2e8f0; }
+.fcv2a-images__text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; overflow-wrap: anywhere; }
+.fcv2a-images__alt { font-weight: 700; }
+.fcv2a-images__text .fcv2a-credit { margin: 0; }
+.fcv2a-images__order { display: flex; flex-direction: column; gap: 2px; }
+.fcv2a-images__order .admin-btn-issue { min-width: 32px; padding: 0 8px; }
+@media (max-width: 600px) {
+  .fcv2a-images__row { flex-wrap: wrap; }
+  .fcv2a-images__thumb { width: 72px; height: 48px; }
+}

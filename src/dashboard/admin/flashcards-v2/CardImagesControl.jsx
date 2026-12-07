@@ -1,50 +1,60 @@
 import { useState } from 'react'
 import ImageCredit from '../../flashcards-v2/ImageCredit'
+import { sideImages } from '../../flashcards-v2/sideImages'
 import ImageForm from './ImageForm'
-import { removeCardMedia, uploadCardMedia } from './flashcardsV2AdminApi'
+import { removeCardImage, reorderCardImages, updateCardImage, uploadCardMedia } from './flashcardsV2AdminApi'
+
+const MAX_IMAGES = 5
+// sql/120: a new cover (image 1) bumps the card's content version, which restarts learner progress.
+const COVER_WARNING = 'Changing the cover image means learners start this card again.'
 
 const SIDES = [
-  { side: 'front', label: 'Front image' },
-  { side: 'back', label: 'Back image' },
+  { side: 'front', label: 'Front images', hint: 'The first one is the cover image' },
+  { side: 'back', label: 'Back images', hint: 'Shown with the answer' },
 ]
-
-/** The card after an attach/detach answer: new version and QA status, that side's image replaced. */
-function withImage(card, side, image, result) {
-  const media = { front: card.media?.front ?? null, back: card.media?.back ?? null, [side]: image }
-  const qaStatus = result?.qaStatus ?? card.qaStatus
-  const next = {
-    ...card,
-    media: media.front || media.back ? media : null,
-    contentVersion: result?.contentVersion ?? card.contentVersion,
-    qaStatus,
-  }
-  // The server unpublishes a card that leaves 'validated' (removing a media card's front image →
-  // media_pending); the answer carries no publish flag, so a card that is no longer validated is not live.
-  if (qaStatus !== 'validated') {
-    next.isLive = false
-    next.isPublished = false
-  }
-  return next
-}
 
 export { ImageCredit }
 
-function ImageSlot({ card, side, label, onChange, onStale }) {
-  const image = card.media?.[side] ?? null
-  const [formOpen, setFormOpen] = useState(false)
-  const [confirmingRemove, setConfirmingRemove] = useState(false)
+/** The card after an image write: versions, state and lists from the server's answer. */
+function applyAnswer(card, r) {
+  const isLive = r.isLive ?? card.isLive
+  return {
+    ...card,
+    media: r.media,
+    mediaVersion: r.mediaVersion ?? card.mediaVersion,
+    contentVersion: r.contentVersion ?? card.contentVersion,
+    qaStatus: r.qaStatus ?? card.qaStatus,
+    isLive,
+    isPublished: isLive,
+  }
+}
+
+function moved(list, from, to) {
+  const next = list.slice()
+  const [item] = next.splice(from, 1)
+  next.splice(to, 0, item)
+  return next
+}
+
+function SideImages({ card, side, label, hint, onChange, onStale }) {
+  const images = sideImages(card.media, side)
+  // null | {kind: 'add'} | {kind: 'edit', image} | {kind: 'remove', image}
+  const [panel, setPanel] = useState(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
+  const expectedMediaVersion = card.mediaVersion ?? 0
   const required = side === 'front' && card.isMediaRequired
+  const live = !!(card.isLive ?? card.isPublished)
 
-  async function run(action, next) {
+  async function run(action) {
     setBusy(true)
     setError(null)
     try {
-      const result = await action()
-      setFormOpen(false)
-      setConfirmingRemove(false)
-      onChange?.(next(result ?? {}))
+      const r = (await action()) ?? {}
+      setPanel(null)
+      // The lists are re-read after the write; without them the owner reloads the card.
+      if (!('media' in r)) onStale?.({ kind: 'stale' })
+      else onChange?.(applyAnswer(card, r))
     } catch (e) {
       if (e?.kind === 'stale') onStale?.(e)
       else setError(e)
@@ -53,92 +63,129 @@ function ImageSlot({ card, side, label, onChange, onStale }) {
     }
   }
 
-  function upload(values) {
-    run(
-      () => uploadCardMedia(card.id, { ...values, side, expectedVersion: card.contentVersion }),
-      (r) =>
-        withImage(
-          card,
-          side,
-          r.asset
-            ? {
-                id: r.asset.id,
-                url: r.asset.url,
-                alt: r.asset.alt,
-                attribution: r.asset.attribution ?? null,
-                license: r.asset.license ?? null,
-                sourceUrl: r.asset.sourceUrl ?? null,
-              }
-            : null,
-          r,
-        ),
+  const add = (values) => run(() => uploadCardMedia(card.id, { ...values, side, expectedMediaVersion }))
+  const edit = (image, values) => run(() => updateCardImage(card.id, image.id, { ...values, expectedMediaVersion }))
+  const remove = (image) => run(() => removeCardImage(card.id, image.id, { expectedMediaVersion }))
+  const move = (from, to) =>
+    run(() =>
+      reorderCardImages(card.id, {
+        side,
+        assetIds: moved(images, from, to).map((i) => i.id),
+        expectedMediaVersion,
+      }),
     )
-  }
 
-  function remove() {
-    run(
-      () => removeCardMedia(card.id, { side, expectedVersion: card.contentVersion }),
-      (r) => withImage(card, side, null, r),
-    )
+  const open = (next) => {
+    setError(null)
+    setPanel(next)
   }
 
   return (
     <section aria-label={`${label} ${card.semanticKey ?? card.id}`} className="fcv2a-slot">
-      <p className="fcv2a-diag__title">{`${label}${required ? ' (required)' : ''}`}</p>
-      {image ? (
-        <figure className="fcv2a-media__current">
-          <img src={image.url} alt={image.alt || ''} loading="lazy" className="fcv2a-media__img" />
-          <figcaption className="fcv2a-muted">{`Alt text: ${image.alt || '(none)'}`}</figcaption>
-          <ImageCredit image={image} />
-        </figure>
+      <div className="fcv2a-images__head">
+        <p className="fcv2a-diag__title">
+          {`${label}${required ? ' (required)' : ''}`} <span className="fcv2a-muted">{`${images.length} / ${MAX_IMAGES}`}</span>
+        </p>
+        <span className="fcv2a-muted">{hint}</span>
+      </div>
+
+      {images.length === 0 ? (
+        <p className="fcv2a-muted">{required ? 'No front image yet — this card needs one before it can be approved.' : 'No images.'}</p>
       ) : (
-        <p className="fcv2a-muted">{required ? 'No front image yet — this card needs one before it can be approved.' : 'No image.'}</p>
+        <ol className="fcv2a-images">
+          {images.map((image, k) => {
+            const name = image.alt || `image ${k + 1}`
+            return (
+              <li key={image.id} className="fcv2a-images__row">
+                <span className="fcv2a-images__pos">{k + 1}</span>
+                <img src={image.url} alt={image.alt || ''} loading="lazy" className="fcv2a-images__thumb" />
+                <div className="fcv2a-images__text">
+                  <span className="fcv2a-images__alt">{image.alt || '(no alt text)'}</span>
+                  <ImageCredit image={image} />
+                </div>
+                <div className="fcv2a-images__order">
+                  <button
+                    type="button"
+                    className="admin-btn-issue admin-btn-issue--ghost"
+                    aria-label={`Move ${name} up`}
+                    title={live && k === 1 ? COVER_WARNING : undefined}
+                    onClick={() => move(k, k - 1)}
+                    disabled={busy || k === 0}
+                  >
+                    ↑
+                  </button>
+                  <button
+                    type="button"
+                    className="admin-btn-issue admin-btn-issue--ghost"
+                    aria-label={`Move ${name} down`}
+                    title={live && k === 0 && images.length > 1 ? COVER_WARNING : undefined}
+                    onClick={() => move(k, k + 1)}
+                    disabled={busy || k === images.length - 1}
+                  >
+                    ↓
+                  </button>
+                </div>
+                <button
+                  type="button"
+                  className="admin-btn-issue admin-btn-issue--ghost"
+                  aria-label={`Edit ${name}`}
+                  onClick={() => open({ kind: 'edit', image })}
+                  disabled={busy}
+                >
+                  Edit
+                </button>
+                <button
+                  type="button"
+                  className="admin-btn-issue admin-btn-issue--danger"
+                  aria-label={`Remove ${name}`}
+                  onClick={() => open({ kind: 'remove', image })}
+                  disabled={busy}
+                >
+                  Remove
+                </button>
+              </li>
+            )
+          })}
+        </ol>
       )}
 
-      {!formOpen && !confirmingRemove && (
+      {!panel && images.length < MAX_IMAGES && (
         <div className="fcv2a-row">
-          <button
-            type="button"
-            className="admin-btn-issue admin-btn-issue--ghost"
-            onClick={() => {
-              setError(null)
-              setFormOpen(true)
-            }}
-            disabled={busy}
-          >
-            {image ? `Replace ${side} image` : `Add ${side} image`}
+          <button type="button" className="admin-btn-issue admin-btn-issue--ghost" onClick={() => open({ kind: 'add' })} disabled={busy}>
+            {`Add ${side} image`}
           </button>
-          {image && (
-            <button
-              type="button"
-              className="admin-btn-issue admin-btn-issue--danger"
-              onClick={() => {
-                setError(null)
-                setConfirmingRemove(true)
-              }}
-              disabled={busy}
-            >
-              {`Remove ${side} image`}
-            </button>
-          )}
         </div>
       )}
 
-      {confirmingRemove && (
-        <div className="fcv2a-media__confirm" role="group" aria-label={`Confirm ${side} image removal`}>
-          {required && <p className="fcv2a-text-warn">Without a front image this card goes back to Needs attention and is taken off live.</p>}
+      {panel?.kind === 'remove' && (
+        <div className="fcv2a-media__confirm" role="group" aria-label={`Confirm removing ${panel.image.alt || 'this image'}`}>
+          {required && images.length === 1 && (
+            <p className="fcv2a-text-warn">Without a front image this card goes back to Needs attention and is taken off live.</p>
+          )}
+          {live && images[0]?.id === panel.image.id && <p className="fcv2a-text-warn">{COVER_WARNING}</p>}
           <div className="fcv2a-row">
-            <button type="button" className="admin-btn-issue admin-btn-issue--danger" onClick={remove} disabled={busy}>
+            <button type="button" className="admin-btn-issue admin-btn-issue--danger" onClick={() => remove(panel.image)} disabled={busy}>
               {busy ? 'Removing…' : 'Confirm remove'}
             </button>
-            <button type="button" className="admin-btn-issue admin-btn-issue--ghost" onClick={() => setConfirmingRemove(false)} disabled={busy}>
+            <button type="button" className="admin-btn-issue admin-btn-issue--ghost" onClick={() => setPanel(null)} disabled={busy}>
               Keep image
             </button>
           </div>
         </div>
       )}
 
-      {formOpen && <ImageForm side={side} busy={busy} onSubmit={upload} onCancel={() => setFormOpen(false)} />}
+      {panel?.kind === 'add' && <ImageForm side={side} busy={busy} onSubmit={add} onCancel={() => setPanel(null)} />}
+      {panel?.kind === 'edit' && (
+        <ImageForm
+          key={panel.image.id}
+          side={side}
+          busy={busy}
+          withFile={false}
+          initial={panel.image}
+          onSubmit={(values) => edit(panel.image, values)}
+          onCancel={() => setPanel(null)}
+        />
+      )}
 
       {error && (
         <div role="alert" className="admin-alert">
@@ -150,21 +197,22 @@ function ImageSlot({ card, side, label, onChange, onStale }) {
 }
 
 /**
- * Front and back image slots for one card (backend flashcardsV2MediaRoutes.ts). Each slot attaches,
- * replaces or removes its side's image with the card's contentVersion; on success onChange gets the
- * card with the new image, contentVersion and qaStatus applied (no refetch needed).
+ * Front and back images of one card (backend flashcardsV2MediaRoutes.ts, sql/120): per side an ordered
+ * list of up to 5 images with move up/down, Edit (text only) and Remove, and Add while there is room.
+ * Every write sends the card's mediaVersion; on success onChange gets the card with the server's lists,
+ * versions and state applied (no refetch needed).
  *
- * card: AdminCardDto (media = {front, back} | null); onChange(nextCard); onStale(error) on a 409
- * STALE_VERSION — the owner refetches the card and says so ("This card changed — reloaded"); an open
- * form keeps its values so the admin can submit again.
+ * card: AdminCardDto (mediaVersion; media = {frontImages, backImages, ...} | null); onChange(nextCard);
+ * onStale(error) on a 409 MEDIA_STALE_VERSION, or when the answer came back without the lists — the
+ * owner refetches the card and says so ("This card changed — reloaded").
  */
 export default function CardImagesControl({ card, onChange, onStale }) {
   return (
     <section aria-label={`Images ${card.semanticKey ?? card.id}`} className="fcv2a-media">
       <p className="fcv2a-diag__title">Images</p>
       <div className="fcv2a-slots">
-        {SIDES.map(({ side, label }) => (
-          <ImageSlot key={side} card={card} side={side} label={label} onChange={onChange} onStale={onStale} />
+        {SIDES.map(({ side, label, hint }) => (
+          <SideImages key={side} card={card} side={side} label={label} hint={hint} onChange={onChange} onStale={onStale} />
         ))}
       </div>
     </section>

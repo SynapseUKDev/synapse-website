@@ -131,13 +131,13 @@ describe('Manage topic', () => {
 
   test('removing the front image of a live media card flips its chip to Not live', async () => {
     api([live('c1', 'k1', { cardType: 'media', isMediaRequired: true, contentVersion: 4, media: { front: image(), back: null } })], {
-      [`DELETE ${ADMIN}/cards/c1/media`]: () => [200, { cardId: 'c1', contentVersion: 5, qaStatus: 'media_pending' }],
+      [`DELETE ${ADMIN}/cards/c1/media/m1`]: () => [200, { cardId: 'c1', mediaVersion: 1, contentVersion: 5, qaStatus: 'media_pending', isLive: false, media: null }],
     })
     renderTopic()
     await screen.findByRole('article', { name: 'Card k1' })
     expect(within(rowOf('k1')).getByText('Live')).toBeInTheDocument()
     fireEvent.click(within(rowOf('k1')).getByRole('button', { name: 'Images' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Remove front image' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Remove AP radiograph of the right foot' }))
     fireEvent.click(screen.getByRole('button', { name: 'Confirm remove' }))
     await waitFor(() => expect(within(rowOf('k1')).getByText('Not live')).toBeInTheDocument())
     expect(within(rowOf('k1')).getByRole('button', { name: 'Push live' })).toBeInTheDocument()

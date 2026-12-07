@@ -22,7 +22,9 @@ describe('flashcardsV2AdminApi requests', () => {
     await api.setCardsLive([CARD], true)
     await api.setTopicLive(TOPIC, false)
     await api.pushAllLive()
-    await api.removeCardMedia(CARD, { side: 'back', expectedVersion: 7 })
+    await api.removeCardImage(CARD, 'A1', { expectedMediaVersion: 7 })
+    await api.reorderCardImages(CARD, { side: 'front', assetIds: ['A2', 'A1'], expectedMediaVersion: 8 })
+    await api.updateCardImage(CARD, 'A1', { alt: 'ECG', attribution: ' Dr A ', license: '', sourceUrl: '', expectedMediaVersion: 9 })
 
     const seen = m.calls.map((c) => [c.method, c.url.pathname + c.url.search, c.body])
     expect(seen).toEqual([
@@ -36,7 +38,9 @@ describe('flashcardsV2AdminApi requests', () => {
       ['POST', `${ADMIN}/cards/live`, { cardIds: [CARD], live: true }],
       ['POST', `${ADMIN}/topics/${TOPIC}/live`, { live: false }],
       ['POST', `${ADMIN}/live-all`, { confirm: 'PUSH ALL' }],
-      ['DELETE', `${ADMIN}/cards/${CARD}/media?side=back`, { expectedVersion: 7 }],
+      ['DELETE', `${ADMIN}/cards/${CARD}/media/A1`, { expectedMediaVersion: 7 }],
+      ['PUT', `${ADMIN}/cards/${CARD}/media/order`, { expectedMediaVersion: 8, side: 'front', assetIds: ['A2', 'A1'] }],
+      ['PATCH', `${ADMIN}/cards/${CARD}/media/A1`, { expectedMediaVersion: 9, alt: 'ECG', attribution: 'Dr A', license: '', sourceUrl: '' }],
     ])
   })
 
@@ -58,18 +62,18 @@ describe('flashcardsV2AdminApi requests', () => {
     expect(Object.fromEntries(c.searchParams)).toEqual({ state: 'all', topicId: TOPIC })
   })
 
-  test('uploadCardMedia sends multipart file, expectedVersion, alt, side and the optional credit fields', async () => {
+  test('uploadCardMedia sends multipart file, expectedMediaVersion, alt, side and the optional credit fields', async () => {
     const m = mockFetch(() => [201, { cardId: CARD, side: 'back', asset: { id: 'a' }, contentVersion: 5, qaStatus: 'validated' }])
     const file = new File([new Uint8Array([1])], 'x.png', { type: 'image/png' })
-    await api.uploadCardMedia(CARD, { file, alt: 'An ECG', side: 'back', attribution: ' Wikimedia ', license: 'CC BY 4.0', sourceUrl: 'https://x.org/a', expectedVersion: 4 })
-    await api.uploadCardMedia(CARD, { file, alt: 'An ECG', expectedVersion: 4, attribution: '  ' })
+    await api.uploadCardMedia(CARD, { file, alt: 'An ECG', side: 'back', attribution: ' Wikimedia ', license: 'CC BY 4.0', sourceUrl: 'https://x.org/a', expectedMediaVersion: 4 })
+    await api.uploadCardMedia(CARD, { file, alt: 'An ECG', expectedMediaVersion: 4, attribution: '  ' })
     const [full, bare] = m.calls
     expect(full.method).toBe('POST')
     expect(full.url.pathname).toBe(`${ADMIN}/cards/${CARD}/media`)
     const form = full.init.body
     expect(form).toBeInstanceOf(FormData)
     expect(Object.fromEntries([...form.entries()].filter(([k]) => k !== 'file'))).toEqual({
-      expectedVersion: '4',
+      expectedMediaVersion: '4',
       side: 'back',
       alt: 'An ECG',
       attribution: 'Wikimedia',
@@ -89,8 +93,21 @@ describe('flashcardsV2AdminApi requests', () => {
     await expect(api.discardCard(CARD, { expectedVersion: 1 })).rejects.toMatchObject({ kind: 'stale', details: { currentVersion: 9 } })
   })
 
+  test('image codes: MEDIA_STALE_VERSION is stale; the carousel limits read in words', async () => {
+    mockFetch(() => [409, { error: 'x', code: 'MEDIA_STALE_VERSION', details: { mediaVersion: 3 } }])
+    await expect(api.removeCardImage(CARD, 'A1', { expectedMediaVersion: 1 })).rejects.toMatchObject({ kind: 'stale', details: { mediaVersion: 3 } })
+    mockFetch(() => [409, { error: 'x', code: 'MEDIA_LIMIT_REACHED' }])
+    await expect(api.removeCardImage(CARD, 'A1', { expectedMediaVersion: 1 })).rejects.toMatchObject({ message: 'This side already has 5 images.' })
+    mockFetch(() => [400, { error: 'x', code: 'MEDIA_ORDER_MISMATCH' }])
+    await expect(api.reorderCardImages(CARD, { side: 'front', assetIds: [], expectedMediaVersion: 1 })).rejects.toMatchObject({
+      message: 'The images changed; reload.',
+    })
+    mockFetch(() => [404, { error: 'x', code: 'MEDIA_ASSET_NOT_FOUND' }])
+    await expect(api.removeCardImage(CARD, 'A1', { expectedMediaVersion: 1 })).rejects.toMatchObject({ message: 'That image was already removed; reload.' })
+  })
+
   test('the removed per-topic publish / review / textbook-issue clients are gone', () => {
-    for (const name of ['publishTopic', 'unpublishTopic', 'setTextbookIssue', 'getTopicReview', 'revalidateTopic', 'getJob', 'expectedVersionsFor']) {
+    for (const name of ['publishTopic', 'unpublishTopic', 'setTextbookIssue', 'getTopicReview', 'revalidateTopic', 'getJob', 'expectedVersionsFor', 'removeCardMedia']) {
       expect(api[name]).toBeUndefined()
     }
   })

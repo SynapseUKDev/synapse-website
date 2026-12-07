@@ -243,7 +243,7 @@ describe('admin screen integration', () => {
     const lookups = m.callsTo(CARDS_PATH).filter((c) => c.url.searchParams.get('state') === 'all')
     expect(lookups.map((c) => c.url.searchParams.get('topicId'))).toEqual([TOPIC, TOPIC])
     expect(within(section).getByText('Live')).toBeInTheDocument()
-    expect(within(section).getByRole('region', { name: 'Front image management:gout' })).toBeInTheDocument()
+    expect(within(section).getByRole('region', { name: 'Front images management:gout' })).toBeInTheDocument()
     expect(within(section).getByRole('button', { name: 'Take off live' })).toBeInTheDocument()
 
     fireEvent.click(within(section).getByRole('button', { name: 'Edit' }))

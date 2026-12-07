@@ -11,12 +11,15 @@ const URL_RE = /^https?:\/\/\S+$/i
 /**
  * The problems with an image form's values, in field order ([] when it can be uploaded). Same rules
  * as the media route: alt 1–300 non-blank, attribution ≤ 300, licence ≤ 100, source URL http(s) ≤ 2000.
+ * requireFile false (editing an image's text) skips the file.
  */
-export function validateImageForm({ file, alt, attribution, license, sourceUrl }) {
+export function validateImageForm({ file, alt, attribution, license, sourceUrl, requireFile = true }) {
   const problems = []
-  if (!file) problems.push('Choose an image file.')
-  else if (file.type && !IMAGE_TYPES.includes(file.type)) problems.push(`${file.name} is not a PNG, JPEG or WebP image.`)
-  else if (file.size > MAX_BYTES) problems.push(`${file.name} is larger than ${MAX_IMAGE_MB} MB. Resize or compress it and try again.`)
+  if (requireFile) {
+    if (!file) problems.push('Choose an image file.')
+    else if (file.type && !IMAGE_TYPES.includes(file.type)) problems.push(`${file.name} is not a PNG, JPEG or WebP image.`)
+    else if (file.size > MAX_BYTES) problems.push(`${file.name} is larger than ${MAX_IMAGE_MB} MB. Resize or compress it and try again.`)
+  }
   const altText = (alt ?? '').trim()
   if (!altText) problems.push('Alt text is required.')
   else if (altText.length > IMAGE_LIMITS.alt) problems.push(`Alt text must be at most ${IMAGE_LIMITS.alt} characters.`)

@@ -84,91 +84,161 @@ describe('ImageForm', () => {
   })
 })
 
-describe('CardImagesControl', () => {
-  test('uploading a back image sends side and credit fields, then shows it with its attribution', async () => {
-    const m = mockFetch(() => [
-      201,
-      {
-        cardId: 'c1',
-        side: 'back',
-        asset: { id: 'm2', url: 'https://cdn.example/b.png', alt: 'Labelled X-ray', width: 1, height: 1, attribution: 'Radiopaedia', license: 'CC BY-NC-SA', sourceUrl: 'https://radiopaedia.org/x' },
-        contentVersion: 5,
-        qaStatus: 'media_pending',
-      },
-    ])
-    const onChange = vi.fn()
-    const card = mediaCard()
-    const { rerender } = render(<CardImagesControl card={card} onChange={onChange} />)
-    const back = screen.getByRole('region', { name: 'Back image gout:xray' })
-    fireEvent.click(within(back).getByRole('button', { name: 'Add back image' }))
-    fill(within(back).getByRole('form'), { alt: 'Labelled X-ray', attribution: 'Radiopaedia', license: 'CC BY-NC-SA', sourceUrl: 'https://radiopaedia.org/x' })
-    fireEvent.click(within(back).getByRole('button', { name: 'Upload back image' }))
-    await waitFor(() => expect(onChange).toHaveBeenCalledTimes(1))
-
-    const form = m.calls[0].init.body
-    expect(m.calls[0].method).toBe('POST')
-    expect(m.calls[0].url.pathname).toBe(MEDIA_PATH)
-    expect(form.get('side')).toBe('back')
-    expect(form.get('expectedVersion')).toBe('4')
-    expect(form.get('alt')).toBe('Labelled X-ray')
-    expect(form.get('attribution')).toBe('Radiopaedia')
-    expect(form.get('license')).toBe('CC BY-NC-SA')
-    expect(form.get('sourceUrl')).toBe('https://radiopaedia.org/x')
-
-    const next = onChange.mock.calls[0][0]
-    expect(next.contentVersion).toBe(5)
-    expect(next.media).toEqual({
-      front: null,
-      back: { id: 'm2', url: 'https://cdn.example/b.png', alt: 'Labelled X-ray', attribution: 'Radiopaedia', license: 'CC BY-NC-SA', sourceUrl: 'https://radiopaedia.org/x' },
-    })
-    rerender(<CardImagesControl card={next} onChange={onChange} />)
-    const slot = screen.getByRole('region', { name: 'Back image gout:xray' })
-    expect(within(slot).getByRole('img')).toHaveAttribute('alt', 'Labelled X-ray')
-    expect(slot).toHaveTextContent('Radiopaedia · CC BY-NC-SA · Source')
-    expect(within(slot).getByRole('link', { name: 'Source' })).toHaveAttribute('href', 'https://radiopaedia.org/x')
+describe('ImageForm without a file (edit)', () => {
+  test('no file input; validates the text only; button says Save', () => {
+    const onSubmit = vi.fn()
+    render(<ImageForm side="front" withFile={false} initial={{ alt: 'Old alt', attribution: 'Dr A' }} onSubmit={onSubmit} />)
+    const form = screen.getByRole('form', { name: 'Front image form' })
+    expect(within(form).queryByLabelText(/image file/)).toBeNull()
+    expect(within(form).getByLabelText('Alt text')).toHaveValue('Old alt')
+    fireEvent.change(within(form).getByLabelText('Alt text'), { target: { value: ' New alt ' } })
+    fireEvent.click(within(form).getByRole('button', { name: 'Save front image' }))
+    expect(onSubmit).toHaveBeenCalledWith({ file: null, alt: 'New alt', attribution: 'Dr A', license: '', sourceUrl: '' })
   })
 
-  test('removing the front image of a required-image card warns, then DELETEs that side', async () => {
-    const m = mockFetch(() => [200, { cardId: 'c1', contentVersion: 6, qaStatus: 'media_pending' }])
+  test('validateImageForm skips the file when requireFile is false', () => {
+    expect(validateImageForm({ alt: 'ok', requireFile: false })).toEqual([])
+    expect(validateImageForm({ alt: 'ok' })).toEqual(['Choose an image file.'])
+  })
+})
+
+const img = (n, extra = {}) => image({ id: `m${n}`, url: `https://cdn.example/${n}.png`, alt: `Image ${n}`, position: n, ...extra })
+const withImages = (front, back = [], extra = {}) =>
+  mediaCard({
+    mediaVersion: 7,
+    media: { front: front[0] ?? null, back: back[0] ?? null, frontImages: front, backImages: back },
+    ...extra,
+  })
+/** The server's answer to an image write: versions, state and the re-read lists. */
+const answer = (front, back = [], extra = {}) => ({
+  cardId: 'c1',
+  mediaVersion: 8,
+  contentVersion: 5,
+  qaStatus: 'validated',
+  isLive: false,
+  media: front.length || back.length ? { front: front[0] ?? null, back: back[0] ?? null, frontImages: front, backImages: back } : null,
+  ...extra,
+})
+
+describe('CardImagesControl', () => {
+  test('each side lists its images in order with a count out of 5', () => {
+    render(<CardImagesControl card={withImages([img(1), img(2), img(3)], [img(9)])} />)
+    const front = screen.getByRole('region', { name: 'Front images gout:xray' })
+    expect(front).toHaveTextContent('3 / 5')
+    const rows = within(front).getAllByRole('listitem')
+    expect(rows.map((r) => within(r).getByRole('img').getAttribute('alt'))).toEqual(['Image 1', 'Image 2', 'Image 3'])
+    expect(within(rows[0]).getByRole('button', { name: 'Move Image 1 up' })).toBeDisabled()
+    expect(within(rows[2]).getByRole('button', { name: 'Move Image 3 down' })).toBeDisabled()
+    expect(within(rows[1]).getByRole('button', { name: 'Move Image 2 up' })).toBeEnabled()
+    expect(screen.getByRole('region', { name: 'Back images gout:xray' })).toHaveTextContent('1 / 5')
+    expect(screen.queryByRole('button', { name: /Replace/ })).toBeNull()
+  })
+
+  test('Move down sends the whole new order with expectedMediaVersion, then applies the answer', async () => {
+    const m = mockFetch(() => [200, answer([img(2), img(1), img(3)])])
     const onChange = vi.fn()
-    render(<CardImagesControl card={mediaCard({ qaStatus: 'validated', media: { front: image(), back: null } })} onChange={onChange} />)
-    const front = screen.getByRole('region', { name: 'Front image gout:xray' })
-    fireEvent.click(within(front).getByRole('button', { name: 'Remove front image' }))
-    expect(within(front).getByRole('group', { name: 'Confirm front image removal' })).toHaveTextContent(/goes back to Needs attention/)
-    fireEvent.click(within(front).getByRole('button', { name: 'Confirm remove' }))
+    render(<CardImagesControl card={withImages([img(1), img(2), img(3)])} onChange={onChange} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Move Image 1 down' }))
+    await waitFor(() => expect(onChange).toHaveBeenCalledTimes(1))
+    expect(m.calls[0].method).toBe('PUT')
+    expect(m.calls[0].url.pathname).toBe(`${MEDIA_PATH}/order`)
+    expect(m.calls[0].body).toEqual({ expectedMediaVersion: 7, side: 'front', assetIds: ['m2', 'm1', 'm3'] })
+    expect(onChange.mock.calls[0][0]).toMatchObject({ mediaVersion: 8, contentVersion: 5, media: { frontImages: [{ id: 'm2' }, { id: 'm1' }, { id: 'm3' }] } })
+  })
+
+  test('adding appends with expectedMediaVersion; the Add button is gone at 5 images', async () => {
+    const m = mockFetch(() => [201, { ...answer([img(1), img(2)]), side: 'front', asset: { id: 'm2' } }])
+    const onChange = vi.fn()
+    const { rerender } = render(<CardImagesControl card={withImages([img(1)])} onChange={onChange} />)
+    const front = screen.getByRole('region', { name: 'Front images gout:xray' })
+    fireEvent.click(within(front).getByRole('button', { name: 'Add front image' }))
+    fill(within(front).getByRole('form'), { alt: 'Second view', attribution: 'Radiopaedia' })
+    fireEvent.click(within(front).getByRole('button', { name: 'Upload front image' }))
+    await waitFor(() => expect(onChange).toHaveBeenCalledTimes(1))
+    const form = m.calls[0].init.body
+    expect(m.calls[0].url.pathname).toBe(MEDIA_PATH)
+    expect(form.get('expectedMediaVersion')).toBe('7')
+    expect(form.get('side')).toBe('front')
+    expect(form.get('alt')).toBe('Second view')
+    expect(onChange.mock.calls[0][0].media.frontImages).toHaveLength(2)
+
+    rerender(<CardImagesControl card={withImages([img(1), img(2), img(3), img(4), img(5)])} onChange={onChange} />)
+    const full = screen.getByRole('region', { name: 'Front images gout:xray' })
+    expect(full).toHaveTextContent('5 / 5')
+    expect(within(full).queryByRole('button', { name: 'Add front image' })).toBeNull()
+  })
+
+  test('Edit changes the text only (PATCH, no file)', async () => {
+    const m = mockFetch(() => [200, answer([img(1, { alt: 'Renamed' })])])
+    const onChange = vi.fn()
+    render(<CardImagesControl card={withImages([img(1)])} onChange={onChange} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Edit Image 1' }))
+    const form = screen.getByRole('form', { name: 'Front image form' })
+    expect(within(form).queryByLabelText(/image file/)).toBeNull()
+    fireEvent.change(within(form).getByLabelText('Alt text'), { target: { value: 'Renamed' } })
+    fireEvent.click(within(form).getByRole('button', { name: 'Save front image' }))
+    await waitFor(() => expect(onChange).toHaveBeenCalledTimes(1))
+    expect(m.calls[0].method).toBe('PATCH')
+    expect(m.calls[0].url.pathname).toBe(`${MEDIA_PATH}/m1`)
+    expect(m.calls[0].body).toMatchObject({ expectedMediaVersion: 7, alt: 'Renamed' })
+  })
+
+  test('removing the only front image of a required-image card warns; the answer takes it off live', async () => {
+    const m = mockFetch(() => [200, answer([], [], { qaStatus: 'media_pending', isLive: false })])
+    const onChange = vi.fn()
+    render(<CardImagesControl card={withImages([img(1)], [], { qaStatus: 'validated', isLive: true, isPublished: true })} onChange={onChange} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Remove Image 1' }))
+    expect(screen.getByRole('group', { name: 'Confirm removing Image 1' })).toHaveTextContent(/goes back to Needs attention/)
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm remove' }))
     await waitFor(() => expect(onChange).toHaveBeenCalledTimes(1))
     expect(m.calls[0].method).toBe('DELETE')
-    expect(m.calls[0].url.pathname).toBe(MEDIA_PATH)
-    expect(m.calls[0].url.searchParams.get('side')).toBe('front')
-    expect(m.calls[0].body).toEqual({ expectedVersion: 4 })
-    expect(onChange.mock.calls[0][0]).toMatchObject({ media: null, contentVersion: 6, qaStatus: 'media_pending' })
+    expect(m.calls[0].url.pathname).toBe(`${MEDIA_PATH}/m1`)
+    expect(m.calls[0].body).toEqual({ expectedMediaVersion: 7 })
+    expect(onChange.mock.calls[0][0]).toMatchObject({ media: null, qaStatus: 'media_pending', isLive: false, isPublished: false })
   })
 
-  test('removing the front image of a live media card makes the card not live', async () => {
-    mockFetch(() => [200, { cardId: 'c1', contentVersion: 6, qaStatus: 'media_pending' }])
-    const onChange = vi.fn()
-    const card = mediaCard({ qaStatus: 'validated', isLive: true, isPublished: true, media: { front: image(), back: null } })
-    render(<CardImagesControl card={card} onChange={onChange} />)
-    const front = screen.getByRole('region', { name: 'Front image gout:xray' })
-    fireEvent.click(within(front).getByRole('button', { name: 'Remove front image' }))
-    fireEvent.click(within(front).getByRole('button', { name: 'Confirm remove' }))
-    await waitFor(() => expect(onChange).toHaveBeenCalledTimes(1))
-    expect(onChange.mock.calls[0][0]).toMatchObject({ qaStatus: 'media_pending', isLive: false, isPublished: false })
+  test('on a live card, changing the cover warns that learners start this card again', () => {
+    render(<CardImagesControl card={withImages([img(1), img(2), img(3)], [], { qaStatus: 'validated', isLive: true, isPublished: true })} />)
+    const RESTART = /learners start this card again/
+    expect(screen.getByRole('button', { name: 'Move Image 1 down' })).toHaveAttribute('title', expect.stringMatching(RESTART))
+    expect(screen.getByRole('button', { name: 'Move Image 2 up' })).toHaveAttribute('title', expect.stringMatching(RESTART))
+    expect(screen.getByRole('button', { name: 'Move Image 2 down' })).not.toHaveAttribute('title')
+    fireEvent.click(screen.getByRole('button', { name: 'Remove Image 1' }))
+    expect(screen.getByRole('group', { name: 'Confirm removing Image 1' })).toHaveTextContent(RESTART)
+    fireEvent.click(screen.getByRole('button', { name: 'Keep image' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Remove Image 2' }))
+    expect(screen.getByRole('group', { name: 'Confirm removing Image 2' })).not.toHaveTextContent(RESTART)
   })
 
-  test('a 409 STALE_VERSION goes to onStale; other errors show with their code', async () => {
-    mockFetch(() => [409, { error: 'changed', code: 'STALE_VERSION', details: { currentVersion: 9 } }])
+  test('no cover warning on a card that is not live', () => {
+    render(<CardImagesControl card={withImages([img(1), img(2)])} />)
+    expect(screen.getByRole('button', { name: 'Move Image 1 down' })).not.toHaveAttribute('title')
+  })
+
+  test('no warning when another front image is left', () => {
+    render(<CardImagesControl card={withImages([img(1), img(2)])} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Remove Image 1' }))
+    expect(screen.getByRole('group', { name: 'Confirm removing Image 1' })).not.toHaveTextContent(/Needs attention/)
+  })
+
+  test('a 409 MEDIA_STALE_VERSION goes to onStale; an answer without lists reloads too; other errors show their code', async () => {
+    mockFetch(() => [409, { error: 'changed', code: 'MEDIA_STALE_VERSION', details: { mediaVersion: 9 } }])
     const onStale = vi.fn()
-    render(<CardImagesControl card={mediaCard()} onStale={onStale} />)
-    const front = screen.getByRole('region', { name: 'Front image gout:xray' })
-    fireEvent.click(within(front).getByRole('button', { name: 'Add front image' }))
-    fill(within(front).getByRole('form'))
-    fireEvent.click(within(front).getByRole('button', { name: 'Upload front image' }))
+    const onChange = vi.fn()
+    render(<CardImagesControl card={withImages([img(1), img(2)])} onStale={onStale} onChange={onChange} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Move Image 1 down' }))
     await waitFor(() => expect(onStale).toHaveBeenCalledTimes(1))
-    expect(onStale.mock.calls[0][0]).toMatchObject({ kind: 'stale', details: { currentVersion: 9 } })
+    expect(onStale.mock.calls[0][0]).toMatchObject({ kind: 'stale', details: { mediaVersion: 9 } })
 
-    mockFetch(() => [400, { error: 'The file is not a valid image', code: 'IMAGE_INVALID' }])
-    fireEvent.click(within(front).getByRole('button', { name: 'Upload front image' }))
-    expect(await within(front).findByRole('alert')).toHaveTextContent('The file is not a valid image (IMAGE_INVALID)')
+    const { media, ...noLists } = answer([img(2), img(1)])
+    void media
+    mockFetch(() => [200, noLists])
+    fireEvent.click(screen.getByRole('button', { name: 'Move Image 1 down' }))
+    await waitFor(() => expect(onStale).toHaveBeenCalledTimes(2))
+    expect(onChange).not.toHaveBeenCalled()
+
+    mockFetch(() => [404, { error: 'gone', code: 'MEDIA_ASSET_NOT_FOUND' }])
+    fireEvent.click(screen.getByRole('button', { name: 'Move Image 1 down' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('That image was already removed; reload. (MEDIA_ASSET_NOT_FOUND)')
   })
 })
