@@ -117,7 +117,7 @@ export function PwsMarkingSection({ form, onSet, readOnly }) {
   const remember = (it) => it?.dose_choices && setDoseChoices((d) => ({ ...d, [it.id]: it.dose_choices }))
   return (
     <div className="psa-ed-section">
-      <TextField form={form} path={['mark_scheme', 'vocab_version']} label="Vocabulary version" onSet={onSet} readOnly={readOnly} placeholder="starter-2026-11" />
+      <TextField form={form} path={['mark_scheme', 'vocab_version']} label="Vocabulary version" onSet={onSet} readOnly={readOnly} placeholder="drugs-2026-12" />
       <fieldset className="psa-ed-fieldset">
         <legend>Product rules (drug marks 0–5)</legend>
         {products.map((p, i) => (

@@ -10,6 +10,14 @@ function when(v) {
   }
 }
 
+const HIGH_RISK = {
+  opioids: 'Opioids',
+  anticoagulants: 'Anticoagulants',
+  insulins: 'Insulins',
+  antibiotics: 'Antibiotics',
+  infusion_fluids: 'Infusion fluids',
+}
+
 const KINDS = [
   ['product', 'Products'],
   ['route', 'Routes'],
@@ -172,7 +180,12 @@ export default function PsaVocabulary() {
                   <th scope="col">ID</th>
                   <th scope="col">{kind === 'product' ? 'Name' : 'Label'}</th>
                   <th scope="col">Search aliases</th>
-                  {kind === 'product' ? <th scope="col">Forms</th> : null}
+                  {kind === 'product' ? (
+                    <>
+                      <th scope="col">Drug class</th>
+                      <th scope="col">High-risk group</th>
+                    </>
+                  ) : null}
                   <th scope="col">Active</th>
                 </tr>
               </thead>
@@ -184,7 +197,12 @@ export default function PsaVocabulary() {
                     </td>
                     <th scope="row">{e.name ?? e.label}</th>
                     <td>{(e.aliases || []).join(', ')}</td>
-                    {kind === 'product' ? <td>{(e.form_types || []).join(', ')}</td> : null}
+                    {kind === 'product' ? (
+                      <>
+                        <td>{e.drug_class || '—'}</td>
+                        <td>{e.high_risk_group ? HIGH_RISK[e.high_risk_group] || e.high_risk_group : '—'}</td>
+                      </>
+                    ) : null}
                     <td>{e.active ? 'Yes' : 'No'}</td>
                   </tr>
                 ))}
@@ -197,9 +215,11 @@ export default function PsaVocabulary() {
       <section className="psa-gov-panel" aria-label="Import a new version">
         <h3>Import a new version</h3>
         <p className="admin__muted">
-          CSV columns: <code>choice_id,label,search_aliases</code> for routes, frequencies and durations, or{' '}
-          <code>choice_id,drug_name,search_aliases</code> (optionally <code>form_types</code>, <code>is_infusion_fluid</code>) for products.
-          Separate aliases with <code>|</code>. Rows are added on top of the base version.
+          For products, upload the EduSynapse drug list as it is (
+          <code>drug_name,drug_class,mechanism_of_action,in_psa_high_risk_group,psa_high_risk_group</code>): IDs are made from the drug
+          names, so existing drugs keep their IDs. Routes, frequencies and durations use <code>choice_id,label,search_aliases</code>{' '}
+          (aliases separated by <code>|</code>). Rows are added on top of the version you start from, and the newest active version is the
+          one learners see.
         </p>
         <div className="psa-ed-grid">
           <label>
