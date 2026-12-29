@@ -104,6 +104,9 @@ export const undoImport = (batchId, reason) => request(`/imports/${encodeURIComp
 export const searchVocab = ({ kind, q, version }) => request('/vocabulary/search', { query: { kind, q, version } })
 export const searchAnchors = (q) => request('/textbook-anchors', { query: { q } })
 
+/** The links file the offline question generator needs (spec 002). */
+export const exportTextbookAnchors = () => request('/textbook-anchors/export')
+
 // Launch batches (US10)
 export const listLaunchBatches = () => request('/launch-batches')
 export const getLaunchBatch = (id) => request(`/launch-batches/${encodeURIComponent(id)}`)

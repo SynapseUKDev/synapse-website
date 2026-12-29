@@ -19,6 +19,8 @@ export default function PsaImport() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [batches, setBatches] = useState(null)
+  const [linksBusy, setLinksBusy] = useState(false)
+  const [linksNote, setLinksNote] = useState('')
 
   const loadBatches = useCallback(async () => {
     try {
@@ -54,6 +56,28 @@ export default function PsaImport() {
       setError(e.message)
     } finally {
       setBusy(false)
+    }
+  }
+
+  const downloadLinks = async () => {
+    setLinksBusy(true)
+    setLinksNote('')
+    setError('')
+    try {
+      const data = await api.exportTextbookAnchors()
+      const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }))
+      const a = document.createElement('a')
+      a.href = url
+      a.download = 'psa_textbook_anchors.json'
+      document.body.appendChild(a)
+      a.click()
+      a.remove()
+      setTimeout(() => URL.revokeObjectURL(url), 1000)
+      setLinksNote(`Downloaded ${data.anchors.length} links.${data.skipped ? ` ${data.skipped} left out because their address can't be used in a question.` : ''}`)
+    } catch (e) {
+      setError(e.message)
+    } finally {
+      setLinksBusy(false)
     }
   }
 
@@ -143,6 +167,17 @@ export default function PsaImport() {
           ) : null}
         </div>
       ) : null}
+
+      <h3>Textbook links for the question generator</h3>
+      <p className="admin__muted">
+        The generator links questions to textbook pages using this file. Download it again after adding or renaming pages.
+      </p>
+      <div className="psa-ed-rowactions">
+        <button type="button" className="admin-btn-issue admin-btn-issue--ghost" disabled={linksBusy} onClick={downloadLinks}>
+          {linksBusy ? 'Preparing…' : 'Download textbook links'}
+        </button>
+      </div>
+      {linksNote ? <p role="status">{linksNote}</p> : null}
 
       <h3>Recent imports</h3>
       {!batches ? (
