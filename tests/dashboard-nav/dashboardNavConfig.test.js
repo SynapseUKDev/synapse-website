@@ -48,4 +48,10 @@ describe('getDashboardNavItems', () => {
     const psa = getDashboardNavItems({ capabilities: {} }, { psa: true }).find((i) => i.id === 'psa')
     expect(psa).toMatchObject({ label: 'PSA', to: '/dashboard/psa' })
   })
+
+  it('shows PSA review to reviewers only, even while PSA is off', () => {
+    expect(getDashboardNavItems({ capabilities: { can_review: true } }, { psa: false }).map((i) => i.id)).toContain('psa-review')
+    for (const capabilities of [{}, { is_admin: true }, { can_manage_psa: true, can_access_admin: true }])
+      expect(getDashboardNavItems({ capabilities }, { psa: true }).map((i) => i.id)).not.toContain('psa-review')
+  })
 })

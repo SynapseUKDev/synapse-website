@@ -1,4 +1,5 @@
 import React, { useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import PsaItems from './PsaItems'
 import PsaImport from './PsaImport'
 import PsaLaunch from './PsaLaunch'
@@ -18,7 +19,7 @@ const KEY = 'admin_psa_subtab'
 
 function readSubtab() {
   try {
-    // A link from an alert email or notification: /dashboard/admin?tab=psa&psa=reports
+    // A link from an alert email, or from the editor back to a report: ?tab=psa&psa=reports&report=<id>
     const fromUrl = new URLSearchParams(window.location.search).get('psa')
     if (SUBTABS.some(([k]) => k === fromUrl)) return fromUrl
     const v = sessionStorage.getItem(KEY)
@@ -31,8 +32,11 @@ function readSubtab() {
 /** Admin → PSA (T149, T173–T176). Sub-tab remembered in sessionStorage, like the question-bank admin. */
 export default function AdminPsa() {
   const [sub, setSub] = useState(readSubtab)
+  const [, setParams] = useSearchParams()
   const choose = (k) => {
     setSub(k)
+    // Keep the address in step, or going back would open the section from an old link.
+    setParams({ tab: 'psa', psa: k }, { replace: true })
     try {
       sessionStorage.setItem(KEY, k)
     } catch {

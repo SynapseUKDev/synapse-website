@@ -75,6 +75,7 @@ export const REPORT_REASONS = [
   { value: 'unsafe', label: 'Unsafe or potentially harmful' },
   { value: 'outdated', label: 'Out of date with current guidance' },
   { value: 'ambiguous', label: 'Ambiguous or unclear' },
+  { value: 'poor_feedback', label: 'Poor feedback or explanation' },
   { value: 'typo', label: 'Typo or formatting problem' },
   { value: 'technical', label: 'Something technical went wrong' },
 ]

@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import * as api from './psaAdminApi'
+import { downloadJson } from './downloadJson'
+import { reviewCounts } from './reviewCounts'
 
 function when(v) {
   try {
@@ -65,14 +67,7 @@ export default function PsaImport() {
     setError('')
     try {
       const data = await api.exportTextbookAnchors()
-      const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }))
-      const a = document.createElement('a')
-      a.href = url
-      a.download = 'psa_textbook_anchors.json'
-      document.body.appendChild(a)
-      a.click()
-      a.remove()
-      setTimeout(() => URL.revokeObjectURL(url), 1000)
+      downloadJson(data, 'psa_textbook_anchors.json')
       setLinksNote(`Downloaded ${data.anchors.length} links.${data.skipped ? ` ${data.skipped} left out because their address can't be used in a question.` : ''}`)
     } catch (e) {
       setError(e.message)
@@ -85,7 +80,15 @@ export default function PsaImport() {
     const reason = window.prompt('Why are you undoing this import?')
     if (!reason) return
     try {
-      await api.undoImport(b.id, reason)
+      try {
+        await api.undoImport(b.id, reason)
+      } catch (e) {
+        if (e.code !== 'IMPORT_HAS_REPORTS') throw e
+        const { reports, questions } = e.details || {}
+        const text = `Reviewers have sent ${reports} report(s) on ${questions} of these questions. Remove the questions and move the reports to the audit log?`
+        if (!window.confirm(text)) return
+        await api.undoImport(b.id, reason, { confirmReports: true })
+      }
       loadBatches()
     } catch (e) {
       setError(e.code === 'IMPORT_IN_USE' ? 'Undo refused: some of these drafts are published, attempted or in a launch batch.' : e.message)
@@ -194,6 +197,7 @@ export default function PsaImport() {
               <th scope="col">Env</th>
               <th scope="col">Operator</th>
               <th scope="col">Counts</th>
+              <th scope="col">Review</th>
               <th scope="col">Status</th>
               <th scope="col">
                 <span className="sr-only">Actions</span>
@@ -213,6 +217,7 @@ export default function PsaImport() {
                 <td>
                   {b.created_count} created · {b.skipped_unchanged_count} unchanged · {b.error_count} rejected
                 </td>
+                <td>{reviewCounts(b.review)}</td>
                 <td>{b.status === 'undone' ? 'Undone' : 'Applied'}</td>
                 <td>
                   {b.status === 'applied' ? (

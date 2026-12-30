@@ -66,7 +66,11 @@ export const saveVersion = (versionId, expectedRevision, record) =>
   request(`/item-versions/${encodeURIComponent(versionId)}`, { method: 'PUT', body: { expected_revision: expectedRevision, record } })
 export const validateVersion = (versionId, record) =>
   request(`/item-versions/${encodeURIComponent(versionId || 'new')}/validate`, { method: 'POST', body: record ? { record } : {} })
-export const deleteVersion = (versionId) => request(`/item-versions/${encodeURIComponent(versionId)}`, { method: 'DELETE' })
+export const deleteVersion = (versionId, { confirmReports = false } = {}) =>
+  request(`/item-versions/${encodeURIComponent(versionId)}`, {
+    method: 'DELETE',
+    query: { confirm_reports: confirmReports ? 'true' : undefined },
+  })
 export const previewVersion = (versionId, view = 'candidate') =>
   request(`/item-versions/${encodeURIComponent(versionId)}/preview`, { query: { view } })
 export const scorePreview = (versionId, response, record) =>
@@ -98,7 +102,8 @@ export function uploadImport(itemsFile, manifestFile, { dryRun }) {
 }
 export const listImports = (query) => request('/imports', { query })
 export const getImport = (batchId) => request(`/imports/${encodeURIComponent(batchId)}`)
-export const undoImport = (batchId, reason) => request(`/imports/${encodeURIComponent(batchId)}/undo`, { method: 'POST', body: { reason } })
+export const undoImport = (batchId, reason, { confirmReports = false } = {}) =>
+  request(`/imports/${encodeURIComponent(batchId)}/undo`, { method: 'POST', body: { reason, confirm_reports: confirmReports } })
 
 // Pickers
 export const searchVocab = ({ kind, q, version }) => request('/vocabulary/search', { query: { kind, q, version } })
@@ -116,8 +121,9 @@ export const createLaunchBatch = ({ name, itemVersionIds, fromImportBatchId }) =
     body: fromImportBatchId ? { name, from_import_batch_id: fromImportBatchId } : { name, item_version_ids: itemVersionIds },
   })
 export const validateLaunchBatch = (id) => request(`/launch-batches/${encodeURIComponent(id)}/validate`, { method: 'POST', body: {} })
-export const activateLaunchBatch = (id, note) =>
-  request(`/launch-batches/${encodeURIComponent(id)}/activate`, { method: 'POST', body: note ? { clinical_release_note: note } : {} })
+/** `acknowledged` = the unchecked and reported question versions the admin was shown (spec 002). */
+export const activateLaunchBatch = (id, acknowledged) =>
+  request(`/launch-batches/${encodeURIComponent(id)}/activate`, { method: 'POST', body: acknowledged ? { acknowledged } : {} })
 export const rollbackLaunchBatch = (id, reason) =>
   request(`/launch-batches/${encodeURIComponent(id)}/rollback`, { method: 'POST', body: { reason } })
 export const getCoverage = (release = 'current') => request('/coverage', { query: { release } })
@@ -142,3 +148,7 @@ export const ruleAdjudication = (id, ruling) => request(`/adjudications/${encode
 export const listVocabVersions = () => request('/vocabulary')
 export const vocabEntries = (version, kind, q) => request(`/vocabulary/${encodeURIComponent(version)}/entries`, { query: { kind, q } })
 export const importVocabulary = (body) => request('/vocabulary/import', { method: 'POST', body })
+/** One version as a file: the question generator needs it for medicine and dose IDs (spec 002). */
+export const exportVocabulary = (version) => request(`/vocabulary/${encodeURIComponent(version)}/export`)
+/** Doses and durations as one new version. The server only checks unless `dry_run` is false. */
+export const importPrescribing = (body) => request('/vocabulary/import-prescribing', { method: 'POST', body })

@@ -8,6 +8,7 @@ import {
   LuTrendingUp,
   LuBuilding2,
   LuPill,
+  LuClipboardCheck,
 } from 'react-icons/lu'
 import { disabledNavIds, isFeatureEnabled } from '../../featureFlags/registry'
 
@@ -16,7 +17,7 @@ import { disabledNavIds, isFeatureEnabled } from '../../featureFlags/registry'
  *
  * `features` is GET /me → features. Items covered by a disabled flag are dropped; a missing
  * key falls back per lifecycle (new features hidden, established shown). PSA appears after
- * Mock Exams only when features.psa is true.
+ * Mock Exams only when features.psa is true. PSA review is for reviewers, whatever the flag says.
  */
 export function getDashboardNavItems(user, features) {
   const isAdmin = !!user?.is_admin || !!user?.capabilities?.is_admin || !!user?.capabilities?.can_access_admin
@@ -38,6 +39,7 @@ export function getDashboardNavItems(user, features) {
     { id: 'osce', label: 'OSCEs', icon: LuStethoscope, to: '/dashboard/osce' },
     { id: 'mock-exams', label: 'Mock Exams', icon: LuTimer, to: '/dashboard/mock-exams' },
     ...(isFeatureEnabled(features, 'psa') ? [{ id: 'psa', label: 'PSA', icon: LuPill, to: '/dashboard/psa' }] : []),
+    ...(isReviewer ? [{ id: 'psa-review', label: 'PSA review', icon: LuClipboardCheck, to: '/dashboard/psa-review' }] : []),
     { id: 'analytics', label: 'Analytics', icon: LuTrendingUp, to: '/dashboard/analytics' },
     ...(isAdmin && !isReviewer ? [{ id: 'admin', label: 'Admin', icon: LuShield, to: '/dashboard/admin' }] : []),
   ]

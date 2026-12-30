@@ -1,0 +1,52 @@
+/* PSA reviewer pages. Same tokens as the learner pages (psa.css). */
+.psa-root .psa-rv-banner {
+  margin: 0 0 14px;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--blue);
+  border-radius: 9px;
+  background: var(--soft);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  align-items: center;
+  justify-content: space-between;
+}
+.psa-root .psa-rv-card {
+  padding: 16px 18px;
+  display: grid;
+  gap: 12px;
+  align-content: start;
+  min-width: 0;
+}
+.psa-root .psa-rv-card h2,
+.psa-root .psa-rv-card h3,
+.psa-root .psa-rv-card p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.psa-root .psa-rv-batches {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+  gap: 14px;
+}
+.psa-root .psa-rv-card progress {
+  width: 100%;
+  height: 10px;
+  accent-color: var(--blue);
+}
+.psa-root .psa-rv-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+.psa-root .psa-rv-filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 12px;
+}
+.psa-root .psa-rv-actions {
+  padding: 14px 18px;
+  border-top: 1px solid var(--line);
+}

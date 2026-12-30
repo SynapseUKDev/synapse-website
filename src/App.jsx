@@ -58,6 +58,9 @@ import PsaMocks from './dashboard/psa/PsaMocks.jsx'
 import PsaSession from './dashboard/psa/PsaSession.jsx'
 import PsaResults from './dashboard/psa/PsaResults.jsx'
 import PsaAnalytics from './dashboard/psa/PsaAnalytics.jsx'
+import PsaReviewRoute from './dashboard/psa-review/PsaReviewRoute.jsx'
+import PsaReviewHome from './dashboard/psa-review/PsaReviewHome.jsx'
+import PsaReviewQuestion from './dashboard/psa-review/PsaReviewQuestion.jsx'
 import PsaItemEditorPage from './dashboard/admin/psa/editor/PsaItemEditorPage.jsx'
 import PsaImportBatchPage from './dashboard/admin/psa/PsaImportBatchPage.jsx'
 
@@ -210,6 +213,11 @@ function App() {
             <Route path="osce/group" element={<OsceGroupSetup />} />
             <Route path="osce/group/:roomCode" element={<OsceGroupSetup />} />
             <Route path="osce/group/:roomCode/results" element={<OsceGroupResults />} />
+          </Route>
+          {/* PSA review: not behind FeatureRoute, reviewers check questions before launch. */}
+          <Route element={<PsaReviewRoute />}>
+            <Route path="psa-review" element={<PsaReviewHome />} />
+            <Route path="psa-review/:versionId" element={<PsaReviewQuestion />} />
           </Route>
           {/* PSA admin: not behind FeatureRoute (FR-081); each page checks can_manage_psa. */}
           <Route path="admin/psa/items/new" element={<PsaItemEditorPage />} />
