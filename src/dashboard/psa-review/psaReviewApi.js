@@ -8,13 +8,13 @@ import { PSA_ERROR, PsaApiError } from '../psa/psaApi'
 
 const API_BASE = (import.meta.env.VITE_API_URL || 'http://localhost:4000').replace(/\/$/, '')
 
-async function request(path, { method = 'GET', body, query, signal } = {}) {
+async function request(path, { method = 'GET', body, query, signal, area = '/reviewer/psa' } = {}) {
   const params = new URLSearchParams()
   for (const [k, v] of Object.entries(query || {})) if (v !== undefined && v !== null && v !== '') params.set(k, String(v))
   const search = params.toString()
   let response
   try {
-    response = await authenticatedFetch(`${API_BASE}/reviewer/psa${path}${search ? `?${search}` : ''}`, {
+    response = await authenticatedFetch(`${API_BASE}${area}${path}${search ? `?${search}` : ''}`, {
       method,
       signal,
       headers: body !== undefined ? { 'Content-Type': 'application/json' } : undefined,
@@ -48,6 +48,14 @@ export const markChecked = (id, editRevision) => request(`${version(id)}/check`,
 export const undoCheck = (id) => request(`${version(id)}/check`, { method: 'DELETE' })
 export const reportProblem = (id, { reason, details, editRevision }) =>
   request(`${version(id)}/reports`, { method: 'POST', body: { reason, details, edit_revision: editRevision } })
+
+// Highlight comments use the routes shared with the other content types.
+const COMMENTS = '/reviewer/comments'
+export const listComments = (id, { signal } = {}) =>
+  request('', { area: COMMENTS, query: { content_type: 'psa_question', content_id: id }, signal })
+export const addComment = (id, comment) =>
+  request('', { area: COMMENTS, method: 'POST', body: { ...comment, content_type: 'psa_question', content_id: id } })
+export const deleteComment = (commentId) => request(`/${encodeURIComponent(commentId)}`, { area: COMMENTS, method: 'DELETE' })
 
 export const vocabularyProducts = (query, { signal } = {}) => request('/vocabulary/products', { query, signal })
 export const vocabularyChoices = (query, { signal } = {}) => request('/vocabulary/choices', { query, signal })

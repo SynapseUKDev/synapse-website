@@ -44,10 +44,20 @@ export default function ReviewCommentPopover({
         onSubmit({ comment_text: commentText.trim() })
       }
     }
-    if (e.key === 'Escape') {
-      onClose()
+  }, [commentText, submitting, onSubmit])
+
+  // Keep Tab inside the dialog, and let Escape close it from any control
+  const handleDialogKeyDown = useCallback((e) => {
+    if (e.key === 'Escape') onClose()
+    if (e.key !== 'Tab') return
+    const controls = [...popoverRef.current.querySelectorAll('button:not(:disabled), textarea:not(:disabled)')]
+    const edge = e.shiftKey ? controls[0] : controls[controls.length - 1]
+    if (document.activeElement === edge) {
+      e.preventDefault()
+      const next = e.shiftKey ? controls[controls.length - 1] : controls[0]
+      next.focus()
     }
-  }, [commentText, submitting, onSubmit, onClose])
+  }, [onClose])
 
   // Close on backdrop click
   const handleBackdropClick = useCallback((e) => {
@@ -133,6 +143,7 @@ export default function ReviewCommentPopover({
         role="dialog"
         aria-modal="true"
         aria-label="Review comment"
+        onKeyDown={handleDialogKeyDown}
       >
         <div className="rv-popover__header">
           <span className="rv-popover__title">

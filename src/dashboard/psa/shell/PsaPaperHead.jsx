@@ -33,7 +33,7 @@ const PsaPaperHead = forwardRef(function PsaPaperHead(
                 <Icon name="calc" />
                 <span>Calculator</span>
               </button>
-              <button type="button" className="tool" onClick={(e) => onTool('textsize', e)} aria-label="Adjust text size and theme">
+              <button type="button" className="tool" onClick={(e) => onTool('textsize', e)} aria-label="Text size and theme">
                 <b aria-hidden="true">Aa</b>
                 <span>Text size</span>
               </button>

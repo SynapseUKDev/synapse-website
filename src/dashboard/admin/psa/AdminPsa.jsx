@@ -1,5 +1,6 @@
 import React, { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
+import AdminReviewComments from '../AdminReviewComments'
 import PsaItems from './PsaItems'
 import PsaImport from './PsaImport'
 import PsaLaunch from './PsaLaunch'
@@ -12,10 +13,12 @@ const SUBTABS = [
   ['import', 'Import'],
   ['launch', 'Launch'],
   ['reports', 'Reports'],
+  ['comments', 'Review comments'],
   ['adjudication', 'Adjudication'],
   ['vocabulary', 'Vocabulary'],
 ]
 const KEY = 'admin_psa_subtab'
+const API_BASE = (import.meta.env.VITE_API_URL || 'http://localhost:4000').replace(/\/$/, '')
 
 function readSubtab() {
   try {
@@ -56,6 +59,7 @@ export default function AdminPsa() {
       {sub === 'import' ? <PsaImport /> : null}
       {sub === 'launch' ? <PsaLaunch /> : null}
       {sub === 'reports' ? <PsaReports /> : null}
+      {sub === 'comments' ? <AdminReviewComments API_BASE={API_BASE} defaultContentType="psa_question" /> : null}
       {sub === 'adjudication' ? <PsaAdjudication /> : null}
       {sub === 'vocabulary' ? <PsaVocabulary /> : null}
     </div>

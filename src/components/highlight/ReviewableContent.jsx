@@ -24,6 +24,9 @@ import React, { useRef, useEffect, useLayoutEffect, useCallback } from 'react'
  *     {children}
  *   </ReviewableContent>
  *
+ * checkQuote: skip a saved highlight when the text at its position is no longer the quoted text,
+ * for content that can be edited after the comment was made.
+ *
  * To disable highlighting, set enabled={false} or simply don't wrap content.
  */
 export default function ReviewableContent({
@@ -36,6 +39,7 @@ export default function ReviewableContent({
   enabled = false,
   contentKey = '',
   contentTitle = '',
+  checkQuote = false,
   className = '',
   style,
   as: Tag = 'div',
@@ -78,7 +82,7 @@ export default function ReviewableContent({
       quote: selectedText,
       start_offset: start,
       end_offset: end,
-      anchorRect: { top: rect.top, left: rect.left, width: rect.width, height: rect.height },
+      anchorRect: { top: rect.top, bottom: rect.bottom, left: rect.left, width: rect.width, height: rect.height },
       blockId,
       block_id: blockId,
       content_title: contentTitle
@@ -108,7 +112,11 @@ export default function ReviewableContent({
 
     // Collect all highlights to apply
     const blockComments = (comments || []).filter(
-      (c) => c.block_id === blockId && c.start_offset != null && c.end_offset != null,
+      (c) =>
+        c.block_id === blockId &&
+        c.start_offset != null &&
+        c.end_offset != null &&
+        (!checkQuote || sameText(container.textContent.slice(c.start_offset, c.end_offset), c.quote)),
     )
 
     const pendingArr =
@@ -189,7 +197,7 @@ export default function ReviewableContent({
       marksRef.current = []
     }
      
-  }, [comments, pendingHighlight, blockId, enabled, contentKey, onCommentClick])
+  }, [comments, pendingHighlight, blockId, enabled, contentKey, onCommentClick, checkQuote])
 
   return (
     <Tag
@@ -276,6 +284,12 @@ function getTextOffset(root, targetNode, nodeOffset) {
   }
 
   return null
+}
+
+/** A selection has line breaks and tabs between cells and paragraphs that textContent does not. */
+function sameText(a, b) {
+  const bare = (s) => (s || '').replace(/\s+/g, '')
+  return bare(a) === bare(b)
 }
 
 /**

@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useCallback } from 'react'
+import { Link } from 'react-router-dom'
 import { authHeaders } from '../../auth/token'
 import LoadingScreen from '../../components/loading/LoadingScreen'
 import { AdminQuestionInlineEditor, AdminTextbookInlineEditor } from './AdminEditors'
@@ -91,6 +92,8 @@ export default function AdminReviewComments({ API_BASE, defaultContentType = nul
         return 'OSCE Station'
       case 'mock_paper_question':
         return 'Mock Exam Question'
+      case 'psa_question':
+        return 'PSA Question'
       default:
         return type
     }
@@ -284,6 +287,19 @@ export default function AdminReviewComments({ API_BASE, defaultContentType = nul
                   pageId={selectedComment.content_id}
                   API_BASE={API_BASE}
                 />
+              )}
+
+              {selectedComment.content_type === 'psa_question' && (
+                selectedComment.psa_item_id ? (
+                  <Link
+                    className="admin-btn-issue"
+                    to={`/dashboard/admin/psa/items/${selectedComment.psa_item_id}?v=${selectedComment.content_id}`}
+                  >
+                    Open {selectedComment.content_title || 'question'}
+                  </Link>
+                ) : (
+                  <p className="admin__muted">This draft has been deleted, so there is no question to open.</p>
+                )
               )}
 
               {selectedComment.content_type === 'osce_station' && (
