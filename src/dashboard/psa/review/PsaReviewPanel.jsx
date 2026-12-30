@@ -2,6 +2,7 @@ import React, { useState } from 'react'
 import Icon from '../icons'
 import Breakdown from './Breakdown'
 import FeedbackRows from './FeedbackRows'
+import TextBlock from '../TextBlock'
 
 const TABS = ['Quick', 'Detailed', 'ELI5']
 const OUTCOME_WORDS = { correct: 'correct', incorrect: 'incorrect', dangerous: 'unsafe', ineffective: 'ineffective', acceptable: 'acceptable', not_judged: 'not judged' }
@@ -87,81 +88,97 @@ export default function PsaReviewPanel({ review, options = [], rows = [], onDisc
           </>
         ) : tab === 'ELI5' ? (
           <>
-            <h3>In plain English</h3>
-            <p>{explanations.eli5}</p>
+            <TextBlock id="feedback:eli5">
+              <h3>In plain English</h3>
+              <p>{explanations.eli5}</p>
+            </TextBlock>
           </>
         ) : (
           <>
-            <h3>{review.item_type === 'CAL' ? 'Worked answer' : 'Reasoning'}</h3>
-            <p>{tab === 'Detailed' ? explanations.detailed : explanations.quick}</p>
-            {tab === 'Detailed' && review.reasoning ? <p>{review.reasoning}</p> : null}
-            {review.item_type === 'CAL' && review.expected ? (
-              <>
-                {review.expected.steps?.length ? (
-                  <ol>
-                    {review.expected.steps.map((s, i) => (
-                      <li key={i}>{s}</li>
-                    ))}
-                  </ol>
-                ) : null}
+            <TextBlock id={`feedback:${tab.toLowerCase()}`}>
+              <h3>{review.item_type === 'CAL' ? 'Worked answer' : 'Reasoning'}</h3>
+              <p>{tab === 'Detailed' ? explanations.detailed : explanations.quick}</p>
+              {tab === 'Detailed' && review.reasoning ? <p>{review.reasoning}</p> : null}
+            </TextBlock>
+            <TextBlock id="feedback:answer">
+              {review.item_type === 'CAL' && review.expected ? (
+                <>
+                  {review.expected.steps?.length ? (
+                    <ol>
+                      {review.expected.steps.map((s, i) => (
+                        <li key={i}>{s}</li>
+                      ))}
+                    </ol>
+                  ) : null}
+                  <p>
+                    <b>Expected:</b> {review.expected.value} {review.expected.unit}. The final number earns the marks; the steps
+                    are for learning.
+                  </p>
+                </>
+              ) : review.expected?.display ? (
                 <p>
-                  <b>Expected:</b> {review.expected.value} {review.expected.unit}. The final number earns the marks; the steps
-                  are for learning.
+                  <b>{review.item_type === 'PWS' ? 'Example of a full-marks prescription:' : review.item_type === 'REV' ? 'Expected:' : 'Best answer:'}</b>{' '}
+                  {review.expected.display}
                 </p>
-              </>
-            ) : review.expected?.display ? (
-              <p>
-                <b>{review.item_type === 'PWS' ? 'Example of a full-marks prescription:' : review.item_type === 'REV' ? 'Expected:' : 'Best answer:'}</b>{' '}
-                {review.expected.display}
-              </p>
-            ) : null}
+              ) : null}
+            </TextBlock>
             {!noRule && (review.item_type === 'PWS' || review.item_type === 'REV') ? <Breakdown items={review.breakdown} /> : null}
             {tab === 'Detailed' ? (
               <>
-                <FeedbackRows title="Why each option fits or does not" rows={optionRows} />
-                <FeedbackRows title="Row-by-row review" rows={rowRows} />
-                <FeedbackRows title="Field by field" rows={fieldRows} />
+                <TextBlock id="feedback:options">
+                  <FeedbackRows title="Why each option fits or does not" rows={optionRows} />
+                </TextBlock>
+                <TextBlock id="feedback:rows">
+                  <FeedbackRows title="Row-by-row review" rows={rowRows} />
+                </TextBlock>
+                <TextBlock id="feedback:fields">
+                  <FeedbackRows title="Field by field" rows={fieldRows} />
+                </TextBlock>
               </>
             ) : null}
-            {review.prompts?.what_mattered || review.prompts?.where_to_check ? (
-              <dl className="entrylist">
-                {review.prompts.what_mattered ? (
-                  <>
-                    <dt>What mattered</dt>
-                    <dd>{review.prompts.what_mattered}</dd>
-                  </>
-                ) : null}
-                {review.prompts.where_to_check ? (
-                  <>
-                    <dt>Where to check</dt>
-                    <dd>{review.prompts.where_to_check}</dd>
-                  </>
-                ) : null}
-              </dl>
-            ) : null}
-            {review.references?.length ? (
-              <>
-                <h3>References</h3>
-                <ul className="psa-references">
-                  {review.references.map((r, i) => (
-                    <li key={i}>
-                      {r.url ? (
-                        <a href={r.url} target="_blank" rel="noopener noreferrer">
-                          {r.title}
-                        </a>
-                      ) : (
-                        r.title
-                      )}{' '}
-                      <span className="small">
-                        {r.publisher}
-                        {r.section ? ` · ${r.section}` : ''}
-                        {r.accessed_on ? ` · accessed ${r.accessed_on}` : ''}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              </>
-            ) : null}
+            <TextBlock id="feedback:prompts">
+              {review.prompts?.what_mattered || review.prompts?.where_to_check ? (
+                <dl className="entrylist">
+                  {review.prompts.what_mattered ? (
+                    <>
+                      <dt>What mattered</dt>
+                      <dd>{review.prompts.what_mattered}</dd>
+                    </>
+                  ) : null}
+                  {review.prompts.where_to_check ? (
+                    <>
+                      <dt>Where to check</dt>
+                      <dd>{review.prompts.where_to_check}</dd>
+                    </>
+                  ) : null}
+                </dl>
+              ) : null}
+            </TextBlock>
+            <TextBlock id="feedback:references">
+              {review.references?.length ? (
+                <>
+                  <h3>References</h3>
+                  <ul className="psa-references">
+                    {review.references.map((r, i) => (
+                      <li key={i}>
+                        {r.url ? (
+                          <a href={r.url} target="_blank" rel="noopener noreferrer">
+                            {r.title}
+                          </a>
+                        ) : (
+                          r.title
+                        )}{' '}
+                        <span className="small">
+                          {r.publisher}
+                          {r.section ? ` · ${r.section}` : ''}
+                          {r.accessed_on ? ` · accessed ${r.accessed_on}` : ''}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              ) : null}
+            </TextBlock>
           </>
         )}
         {review.textbook_links?.length ? (

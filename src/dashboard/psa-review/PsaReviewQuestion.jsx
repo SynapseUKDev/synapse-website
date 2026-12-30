@@ -16,6 +16,8 @@ import PsaPaperHead from '../psa/shell/PsaPaperHead'
 import PsaReferenceRangesDialog from '../psa/shell/PsaReferenceRangesDialog'
 import PsaReportDialog from '../psa/shell/PsaReportDialog'
 import PsaTextSizeDialog from '../psa/shell/PsaTextSizeDialog'
+import TextBlock from '../psa/TextBlock'
+import QuestionComments from './QuestionComments'
 import * as api from './psaReviewApi'
 import { reviewVocabApi } from './reviewVocabAdapter'
 import { CHANGED_TEXT, filtersFrom, GONE_TEXT, NO_RULE_TEXT, REVIEW_BANNER, reviewPath, STATE_LABELS } from './reviewText'
@@ -109,6 +111,16 @@ function Question({ versionId, filters, onReload }) {
       setNote('Your check was removed.')
     })
 
+  /** True when the question itself has changed or gone. */
+  const commentFailed = useCallback(
+    (e, text) => {
+      if (fail(e)) return true
+      setValidation(text)
+      return false
+    },
+    [fail]
+  )
+
   const revision = q?.edit_revision
   const reportApi = useMemo(
     () => ({
@@ -169,93 +181,97 @@ function Question({ versionId, filters, onReload }) {
             </button>
           </div>
         ) : null}
-        <PsaPaper
-          head={
-            <PsaPaperHead
-              ref={titleRef}
-              externalId={q.external_id}
-              sectionNumber={q.section_number}
-              sectionLabel={q.section_label}
-              maximumMarks={q.maximum_marks}
-              onPrev={() => go(q.previous_id)}
-              onNext={() => go(q.next_id)}
-              canPrev={!!q.previous_id}
-              canNext={!!q.next_id}
-              onTool={setDialog}
-            />
-          }
-          left={
-            <>
-              <PsaCasePanel caseData={content.case} assets={q.assets} />
-              <PsaTasks content={content} />
-            </>
-          }
-          right={
-            <PsaAnswerArea
-              question={q}
-              name={`psa-review-${versionId}`}
-              value={response}
-              onChange={(next) => {
-                setResponse(next)
-                setValidation('')
-              }}
-              onValidation={setValidation}
-              onCalculator={() => setDialog('calculator')}
-              vocabApi={reviewVocabApi}
-              prescriberName={user?.username}
-              locked={!!review || problem === 'changed'}
-            />
-          }
-          review={
-            review ? (
+        <QuestionComments versionId={versionId} enabled={!problem} onError={commentFailed}>
+          <PsaPaper
+            head={
+              <PsaPaperHead
+                ref={titleRef}
+                externalId={q.external_id}
+                sectionNumber={q.section_number}
+                sectionLabel={q.section_label}
+                maximumMarks={q.maximum_marks}
+                onPrev={() => go(q.previous_id)}
+                onNext={() => go(q.next_id)}
+                canPrev={!!q.previous_id}
+                canNext={!!q.next_id}
+                onTool={setDialog}
+              />
+            }
+            left={
               <>
-                {review.no_rule_for_answer ? (
-                  <div className="reviewbody">
-                    <p className="inset">{NO_RULE_TEXT}</p>
-                  </div>
-                ) : null}
-                <PsaReviewPanel review={review} options={content.options} rows={content.prescriptions} initialTab="Detailed" />
-                {review.mark_scheme_summary?.length ? (
-                  <section className="reviewbody" aria-labelledby="psa-rv-scheme">
-                    <h3 id="psa-rv-scheme">How it is marked</h3>
-                    <ul>
-                      {review.mark_scheme_summary.map((line, i) => (
-                        <li key={i}>{line}</li>
-                      ))}
-                    </ul>
-                  </section>
-                ) : null}
+                <PsaCasePanel caseData={content.case} assets={q.assets} />
+                <PsaTasks content={content} />
               </>
-            ) : null
-          }
-          reviewRef={reviewRef}
-          foot={
-            review ? (
-              <div className="psa-rv-actions psa-rv-row">
-                <button type="button" className="primary" onClick={noProblems} disabled={busy || !!problem}>
-                  No problems
-                </button>
-                <button type="button" className="exit" onClick={() => setDialog('report')}>
-                  Report
-                </button>
-                <button
-                  type="button"
-                  disabled={!!problem}
-                  onClick={() => {
-                    setReview(null)
-                    setNote('')
-                  }}
-                >
-                  Try again
-                </button>
-                <span role="status">{note}</span>
-              </div>
-            ) : (
-              <PsaPaperFoot statusText={note} actionLabel="Submit answer" onAction={submit} busy={busy} disabled={!!problem} />
-            )
-          }
-          validation={validation}
-        />
+            }
+            right={
+              <PsaAnswerArea
+                question={q}
+                name={`psa-review-${versionId}`}
+                value={response}
+                onChange={(next) => {
+                  setResponse(next)
+                  setValidation('')
+                }}
+                onValidation={setValidation}
+                onCalculator={() => setDialog('calculator')}
+                vocabApi={reviewVocabApi}
+                prescriberName={user?.username}
+                locked={!!review || problem === 'changed'}
+              />
+            }
+            review={
+              review ? (
+                <>
+                  {review.no_rule_for_answer ? (
+                    <div className="reviewbody">
+                      <p className="inset">{NO_RULE_TEXT}</p>
+                    </div>
+                  ) : null}
+                  <PsaReviewPanel review={review} options={content.options} rows={content.prescriptions} initialTab="Detailed" />
+                  {review.mark_scheme_summary?.length ? (
+                    <section className="reviewbody" aria-labelledby="psa-rv-scheme">
+                      <TextBlock id="feedback:scheme">
+                        <h3 id="psa-rv-scheme">How it is marked</h3>
+                        <ul>
+                          {review.mark_scheme_summary.map((line, i) => (
+                            <li key={i}>{line}</li>
+                          ))}
+                        </ul>
+                      </TextBlock>
+                    </section>
+                  ) : null}
+                </>
+              ) : null
+            }
+            reviewRef={reviewRef}
+            foot={
+              review ? (
+                <div className="psa-rv-actions psa-rv-row">
+                  <button type="button" className="primary" onClick={noProblems} disabled={busy || !!problem}>
+                    No problems
+                  </button>
+                  <button type="button" className="exit" onClick={() => setDialog('report')}>
+                    Report
+                  </button>
+                  <button
+                    type="button"
+                    disabled={!!problem}
+                    onClick={() => {
+                      setReview(null)
+                      setNote('')
+                    }}
+                  >
+                    Try again
+                  </button>
+                  <span role="status">{note}</span>
+                </div>
+              ) : (
+                <PsaPaperFoot statusText={note} actionLabel="Submit answer" onAction={submit} busy={busy} disabled={!!problem} />
+              )
+            }
+            validation={validation}
+          />
+        </QuestionComments>
       </div>
       <PsaCalculator open={dialog === 'calculator'} onClose={() => setDialog(null)} />
       <PsaFormularyDialog open={dialog === 'formulary'} onClose={() => setDialog(null)} />

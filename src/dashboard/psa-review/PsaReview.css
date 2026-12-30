@@ -50,3 +50,44 @@
   padding: 14px 18px;
   border-top: 1px solid var(--line);
 }
+.psa-root .psa-rv-comments {
+  margin-top: 14px;
+  padding: 16px 18px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+}
+.psa-root .psa-rv-comments h2,
+.psa-root .psa-rv-comments p,
+.psa-root .psa-rv-comments blockquote {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.psa-root .psa-rv-comments h2 {
+  font-size: 1.05rem;
+}
+.psa-root .psa-rv-comments ul {
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 10px;
+}
+.psa-root .psa-rv-comments li {
+  padding: 10px 14px;
+  border-left: 4px solid #f59e0b;
+  background: var(--soft);
+  display: grid;
+  gap: 6px;
+}
+.psa-root .psa-rv-comments blockquote {
+  font-style: italic;
+  white-space: pre-line;
+}
+/* Commentable blocks add an element around each part, so "last paragraph" would match inside every one. */
+.psa-root .reviewbody [data-review-block] > p:last-child {
+  margin: 0 0 0.7em;
+}

@@ -45,6 +45,10 @@
   font-family: inherit;
   box-sizing: border-box;
 }
+/* The dashboard greys every paragraph. Question text uses the ink colour; .small and .hint still win. */
+body .psa-root p {
+  color: inherit;
+}
 
 /* ---------- Tokens: dark ---------- */
 html[data-theme="dark"] .psa-root {

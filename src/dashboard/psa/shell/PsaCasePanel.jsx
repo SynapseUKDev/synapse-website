@@ -1,5 +1,6 @@
 import React from 'react'
 import PsaPanel from '../renderers/PsaPanel'
+import TextBlock from '../TextBlock'
 
 function patientLine(p) {
   if (!p) return null
@@ -81,9 +82,11 @@ export default function PsaCasePanel({ caseData, setting, assets = [] }) {
         {patient ? <p className="small">{patient}</p> : null}
         {(caseData?.blocks || []).map((block, i) => (
           <div key={i}>
-            {i > 0 || block.kind !== 'presenting_complaint' ? <h3>{block.title}</h3> : null}
-            {block.text ? <p>{block.text}</p> : null}
-            {block.rows ? <Rows block={block} /> : null}
+            <TextBlock id={`case:${i + 1}`}>
+              {i > 0 || block.kind !== 'presenting_complaint' ? <h3>{block.title}</h3> : null}
+              {block.text ? <p>{block.text}</p> : null}
+              {block.rows ? <Rows block={block} /> : null}
+            </TextBlock>
           </div>
         ))}
         {assets

@@ -1,5 +1,6 @@
 import React from 'react'
 import PsaTaskPanel from './PsaTaskPanel'
+import TextBlock from '../TextBlock'
 import NumericCalculation from '../renderers/NumericCalculation'
 import PrescriptionForm from '../renderers/PrescriptionForm'
 import PrescriptionReviewMatrix from '../renderers/PrescriptionReviewMatrix'
@@ -15,6 +16,7 @@ export function PsaTasks({ content = {} }) {
         tasks?.[k] ? (
           <PsaTaskPanel
             key={k}
+            blockId={`task:${k}`}
             title={`Question ${k}`}
             text={tasks[k].text}
             hint={`Tick ${tasks[k].required_selection_count} in column ${k}.`}
@@ -53,14 +55,16 @@ export default function PsaAnswerArea({
   }
   if (question.item_type === 'REV') {
     return (
-      <PrescriptionReviewMatrix
-        rows={content.prescriptions || []}
-        tasks={content.tasks}
-        value={value}
-        onChange={onChange}
-        onValidation={onValidation}
-        locked={locked}
-      />
+      <TextBlock id="chart">
+        <PrescriptionReviewMatrix
+          rows={content.prescriptions || []}
+          tasks={content.tasks}
+          value={value}
+          onChange={onChange}
+          onValidation={onValidation}
+          locked={locked}
+        />
+      </TextBlock>
     )
   }
   if (question.item_type === 'CAL') {
@@ -76,13 +80,15 @@ export default function PsaAnswerArea({
     )
   }
   return (
-    <SingleBestAnswer
-      name={name}
-      options={content.options || []}
-      value={value.option_id}
-      onChange={onChange}
-      locked={locked}
-      label="Answer options"
-    />
+    <TextBlock id="options">
+      <SingleBestAnswer
+        name={name}
+        options={content.options || []}
+        value={value.option_id}
+        onChange={onChange}
+        locked={locked}
+        label="Answer options"
+      />
+    </TextBlock>
   )
 }

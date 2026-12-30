@@ -10,6 +10,7 @@ const api = vi.hoisted(() => ({
   markChecked: vi.fn(),
   undoCheck: vi.fn(),
   reportProblem: vi.fn(),
+  listComments: vi.fn(),
 }))
 vi.mock('../../src/dashboard/psa-review/psaReviewApi', () => api)
 
@@ -48,6 +49,7 @@ beforeEach(() => {
   api.scoreAnswer.mockResolvedValue(REVIEW)
   api.markChecked.mockResolvedValue({ checked: true })
   api.undoCheck.mockResolvedValue({ checked: false })
+  api.listComments.mockResolvedValue({ comments: [] })
   api.reportProblem.mockResolvedValue({ report_id: 'r', status: 'open' })
 })
 
