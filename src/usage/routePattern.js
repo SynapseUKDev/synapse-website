@@ -39,6 +39,8 @@ export const ROUTE_PATTERNS = [
   '/dashboard/psa/session/:sessionId',
   '/dashboard/psa/session/:sessionId/results',
   '/dashboard/psa/analytics',
+  '/dashboard/psa-review',
+  '/dashboard/psa-review/:versionId',
   '/dashboard/textbook',
   '/dashboard/textbook/search',
   '/dashboard/textbook/specialty/:slug',

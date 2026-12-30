@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react'
-import { useOutletContext } from 'react-router-dom'
+import { useOutletContext, useSearchParams } from 'react-router-dom'
 import { authenticatedFetch } from '../../auth/token'
 import LoadingScreen from '../../components/loading/LoadingScreen'
 import { AdminQuestionInlineEditor, AdminTextbookInlineEditor } from './AdminEditors'
@@ -46,6 +46,7 @@ const QBANK_SUBTAB_KEY = 'admin_qbank_subtab'
 
 export default function Admin() {
   const { user } = useOutletContext()
+  const [searchParams, setSearchParams] = useSearchParams()
   const isAdmin = !!user?.is_admin || !!user?.capabilities?.is_admin || !!user?.capabilities?.can_access_admin || !!user?.capabilities?.can_manage_osce || !!user?.capabilities?.can_manage_qbank || !!user?.capabilities?.can_manage_textbook || !!user?.capabilities?.can_manage_mock_papers || !!user?.capabilities?.can_manage_psa
 
   const isGlobalAdmin = !!user?.is_admin || !!user?.capabilities?.is_admin
@@ -109,6 +110,8 @@ export default function Admin() {
     setActiveTabState(tab)
     setSubTabState(tab === 'question-issues' ? readQbankSubTab() : 'main')
     localStorage.setItem('admin_active_tab', tab)
+    // Drop ?tab=psa&…, or a reload would open PSA again.
+    if (searchParams.has('tab')) setSearchParams({}, { replace: true })
   }
 
   const [mockReplaceExisting, setMockReplaceExisting] = useState(true)

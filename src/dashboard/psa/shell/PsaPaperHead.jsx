@@ -44,10 +44,12 @@ const PsaPaperHead = forwardRef(function PsaPaperHead(
             </div>
           ) : null}
           <div className="movegroup">
-            <button type="button" className="flag tool" aria-pressed={!!flagged} onClick={onFlag}>
-              <Icon name="flag" />
-              <span>{flagged ? 'Flagged' : 'Flag'}</span>
-            </button>
+            {onFlag ? (
+              <button type="button" className="flag tool" aria-pressed={!!flagged} onClick={onFlag}>
+                <Icon name="flag" />
+                <span>{flagged ? 'Flagged' : 'Flag'}</span>
+              </button>
+            ) : null}
             <button type="button" className="step" onClick={onPrev} disabled={!canPrev} aria-label="Previous question" title="Previous question">
               <Icon name="prev" />
             </button>

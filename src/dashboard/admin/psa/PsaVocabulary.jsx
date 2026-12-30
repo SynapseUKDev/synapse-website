@@ -1,5 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react'
 import * as api from './psaAdminApi'
+import { downloadJson } from './downloadJson'
+import PsaDoseUpload from './PsaDoseUpload'
 
 function when(v) {
   if (!v) return '—'
@@ -78,6 +80,17 @@ export default function PsaVocabulary() {
     }
   }, [version, kind, q])
 
+  const downloadExport = async (name) => {
+    setError('')
+    setMessage('')
+    try {
+      downloadJson(await api.exportVocabulary(name), `psa_vocabulary_${name}.json`)
+      setMessage(`Downloaded ${name}. Put the file in the question generator's data/exports folder.`)
+    } catch (e) {
+      setError(e.message)
+    }
+  }
+
   const readFile = async (file) => {
     if (!file) return
     setCsv(await file.text())
@@ -130,6 +143,7 @@ export default function PsaVocabulary() {
               <th scope="col">Frequencies</th>
               <th scope="col">Durations</th>
               <th scope="col">Created</th>
+              <th scope="col">File</th>
             </tr>
           </thead>
           <tbody>
@@ -146,6 +160,16 @@ export default function PsaVocabulary() {
                 <td>{v.frequency}</td>
                 <td>{v.duration}</td>
                 <td>{when(v.created_at)}</td>
+                <td>
+                  <button
+                    type="button"
+                    className="admin-btn-issue admin-btn-issue--ghost"
+                    aria-label={`Download export of ${v.version}`}
+                    onClick={() => downloadExport(v.version)}
+                  >
+                    Download export
+                  </button>
+                </td>
               </tr>
             ))}
           </tbody>
@@ -184,6 +208,7 @@ export default function PsaVocabulary() {
                     <>
                       <th scope="col">Drug class</th>
                       <th scope="col">High-risk group</th>
+                      <th scope="col">Doses</th>
                     </>
                   ) : null}
                   <th scope="col">Active</th>
@@ -201,6 +226,7 @@ export default function PsaVocabulary() {
                       <>
                         <td>{e.drug_class || '—'}</td>
                         <td>{e.high_risk_group ? HIGH_RISK[e.high_risk_group] || e.high_risk_group : '—'}</td>
+                        <td>{(e.dose_choices || []).map((d) => d.label).join(', ') || '—'}</td>
                       </>
                     ) : null}
                     <td>{e.active ? 'Yes' : 'No'}</td>
@@ -211,6 +237,14 @@ export default function PsaVocabulary() {
           </div>
         </section>
       ) : null}
+
+      <PsaDoseUpload
+        versions={versions}
+        onCreated={async (name) => {
+          await loadVersions()
+          setVersion(name)
+        }}
+      />
 
       <section className="psa-gov-panel" aria-label="Import a new version">
         <h3>Import a new version</h3>

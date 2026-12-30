@@ -4,7 +4,7 @@ import * as psaApi from '../psaApi'
 import { REPORT_REASONS } from '../psaText'
 
 /**
- * Report a problem (T128): six reasons and optional details. Allowed before results are released;
+ * Report a problem (T128): a reason and optional details. Allowed before results are released;
  * the response never reveals the answer, and the note says so.
  */
 export default function PsaReportDialog({ open, onClose, itemVersionId, sessionId, position, released, api = psaApi }) {

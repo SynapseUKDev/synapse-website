@@ -1,6 +1,7 @@
 import React from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { MemoryRouter } from 'react-router-dom'
 
 const api = vi.hoisted(() => ({
   listLaunchBatches: vi.fn(),
@@ -67,18 +68,18 @@ beforeEach(() => {
 describe('launch screen', () => {
   it('activates with one confirm and no typing', async () => {
     const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true)
-    render(<PsaLaunch />)
+    render(<PsaLaunch />, { wrapper: MemoryRouter })
     fireEvent.click(await screen.findByRole('button', { name: 'Open' }))
     expect(await screen.findByText(/Every Appendix D rule is met/)).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Activate' }))
     expect(confirm).toHaveBeenCalledTimes(1)
-    await waitFor(() => expect(api.activateLaunchBatch).toHaveBeenCalledWith('b1'))
+    await waitFor(() => expect(api.activateLaunchBatch).toHaveBeenCalledWith('b1', { unchecked: [], reported: [] }))
     confirm.mockRestore()
   })
 
   it('does nothing when the confirm is cancelled', async () => {
     const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
-    render(<PsaLaunch />)
+    render(<PsaLaunch />, { wrapper: MemoryRouter })
     fireEvent.click(await screen.findByRole('button', { name: 'Open' }))
     fireEvent.click(await screen.findByRole('button', { name: 'Activate' }))
     expect(api.activateLaunchBatch).not.toHaveBeenCalled()
@@ -120,14 +121,63 @@ describe('launch screen', () => {
         },
       })
     )
-    render(<PsaLaunch />)
+    render(<PsaLaunch />, { wrapper: MemoryRouter })
     expect(await screen.findByText('✗ 2 gap(s)')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Open' }))
     expect(await screen.findByText(/1 gap\(s\) to fix/)).toBeInTheDocument()
     expect(screen.getAllByText('✗ Short').length).toBeGreaterThan(0)
     fireEvent.click(screen.getByRole('button', { name: 'Activate' }))
     expect(confirm.mock.calls[0][0]).toMatch(/Coverage has not passed/)
-    await waitFor(() => expect(api.activateLaunchBatch).toHaveBeenCalledWith('b1'))
+    await waitFor(() => expect(api.activateLaunchBatch).toHaveBeenCalledWith('b1', { unchecked: [], reported: [] }))
     confirm.mockRestore()
+  })
+
+  describe('questions reviewers have not checked, or have reported', () => {
+    const LISTS = {
+      unchecked: [{ item_version_id: 'v3', item_id: 'i3', external_id: 'PSA-MAN-0003' }],
+      reported: [{ item_version_id: 'v2', item_id: 'i2', external_id: 'PSA-MAN-0002', open_reports: 1 }],
+    }
+    const openBatch = async () => {
+      api.getLaunchBatch.mockResolvedValue(batch({ review_summary: LISTS }))
+      render(<PsaLaunch />, { wrapper: MemoryRouter })
+      fireEvent.click(await screen.findByRole('button', { name: 'Open' }))
+      expect(await screen.findByRole('link', { name: 'PSA-MAN-0003' })).toHaveAttribute('href', '/dashboard/admin/psa/items/i3?v=v3')
+      expect(screen.getByRole('link', { name: 'PSA-MAN-0002' })).toBeInTheDocument()
+    }
+
+    it('are listed with links, and Cancel activates nothing', async () => {
+      await openBatch()
+      fireEvent.click(screen.getByRole('button', { name: 'Activate' }))
+      expect(screen.getByRole('alertdialog')).toHaveTextContent('1 question(s) have not been checked and 1 have open reports')
+      expect(screen.getByRole('alertdialog')).toHaveFocus()
+      fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+      expect(screen.queryByRole('alertdialog')).toBeNull()
+      expect(api.activateLaunchBatch).not.toHaveBeenCalled()
+    })
+
+    it('Activate anyway sends exactly the questions that were shown', async () => {
+      await openBatch()
+      fireEvent.click(screen.getByRole('button', { name: 'Activate' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Activate anyway' }))
+      await waitFor(() => expect(api.activateLaunchBatch).toHaveBeenCalledWith('b1', { unchecked: ['v3'], reported: ['v2'] }))
+    })
+
+    it('warns again when something new was reported in the meantime', async () => {
+      vi.spyOn(window, 'confirm').mockReturnValue(true)
+      api.activateLaunchBatch.mockRejectedValueOnce(Object.assign(new Error('x'), { code: 'REVIEW_WARNING', details: LISTS }))
+      render(<PsaLaunch />, { wrapper: MemoryRouter })
+      fireEvent.click(await screen.findByRole('button', { name: 'Open' }))
+      fireEvent.click(await screen.findByRole('button', { name: 'Activate' }))
+      expect(await screen.findByRole('alertdialog')).toBeInTheDocument()
+      expect(screen.getByRole('link', { name: 'PSA-MAN-0002' })).toBeInTheDocument()
+      window.confirm.mockRestore()
+    })
+
+    it('an active batch shows the saved counts', async () => {
+      api.getLaunchBatch.mockResolvedValue(batch({ status: 'active', review_summary: { unchecked_count: 4, reported_count: 2 } }))
+      render(<PsaLaunch />, { wrapper: MemoryRouter })
+      fireEvent.click(await screen.findByRole('button', { name: 'Open' }))
+      expect(await screen.findByText(/When this went live: 4 unchecked, 2 with open/)).toBeInTheDocument()
+    })
   })
 })

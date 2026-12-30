@@ -1187,6 +1187,16 @@ html[data-theme="dark"] .psa-ed-fail {
   white-space: pre-wrap;
   word-break: break-word;
 }
+.psa-gov-feedback {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.psa-gov-feedback dt {
+  font-weight: 700;
+}
+.psa-gov-feedback dd {
+  margin: 0 0 8px;
+}
 .psa-gov-history {
   margin: 0;
   padding-left: 18px;

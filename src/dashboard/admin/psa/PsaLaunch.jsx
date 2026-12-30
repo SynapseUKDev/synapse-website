@@ -1,4 +1,5 @@
-import React, { useCallback, useEffect, useState } from 'react'
+import React, { useCallback, useEffect, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
 import * as api from './psaAdminApi'
 
 function when(v) {
@@ -166,9 +167,36 @@ function CoverageReport({ report }) {
   )
 }
 
+const NONE = { unchecked: [], reported: [] }
+
+/** Questions nobody has checked, or with open reports, each linked to the editor. */
+function ReviewLists({ lists }) {
+  return [
+    ['unchecked', 'not checked by a reviewer'],
+    ['reported', 'with open reports'],
+  ].map(([k, words]) =>
+    lists[k].length ? (
+      <details key={k}>
+        <summary>
+          {lists[k].length} question(s) {words}
+        </summary>
+        <ul className="psa-gov-facts">
+          {lists[k].map((x) => (
+            <li key={x.item_version_id}>
+              <Link to={`/dashboard/admin/psa/items/${x.item_id}?v=${x.item_version_id}`}>{x.external_id}</Link>
+              {x.open_reports ? ` · ${x.open_reports} report(s)` : ''}
+            </li>
+          ))}
+        </ul>
+      </details>
+    ) : null
+  )
+}
+
 /**
  * Launch (T173): make a batch from an import (or from Items → "Add to launch batch"), Validate it
- * against Appendix D (gaps are a warning, not a block), then Activate or roll back.
+ * against Appendix D (gaps are a warning, not a block), then Activate or roll back. Unchecked and
+ * reported questions are listed first, and activating them needs a second click (spec 002).
  */
 export default function PsaLaunch() {
   const [data, setData] = useState(null)
@@ -180,6 +208,8 @@ export default function PsaLaunch() {
   const [name, setName] = useState('')
   const [fromImport, setFromImport] = useState('')
   const [liveCoverage, setLiveCoverage] = useState(null)
+  const [warning, setWarning] = useState(null)
+  const warningRef = useRef(null)
 
   const load = useCallback(async () => {
     try {
@@ -197,8 +227,13 @@ export default function PsaLaunch() {
       .catch(() => setImports([]))
   }, [load])
 
+  useEffect(() => {
+    if (warning) warningRef.current?.focus()
+  }, [warning])
+
   const open = async (id) => {
     setError('')
+    setWarning(null)
     try {
       const b = await api.getLaunchBatch(id)
       setSelected(b)
@@ -245,15 +280,35 @@ export default function PsaLaunch() {
       await open(selected.id)
     })
 
-  const activate = () => {
-    const n = selected.item_version_ids.length
-    const gaps = selected.coverage_passed ? '' : ' Coverage has not passed, so some exam areas may be thin.'
-    if (!window.confirm(`Make ${n} question(s) in "${selected.name}" live for learners now?${gaps}`)) return
+  const pending = selected?.status === 'draft' || selected?.status === 'validated'
+  const lists = pending ? { ...NONE, ...selected.review_summary } : NONE
+
+  // `shown` is what the admin was warned about. The server refuses if anything else has come up since.
+  const goLive = (shown) =>
     act('activate', async () => {
-      await api.activateLaunchBatch(selected.id)
+      const ids = (list) => list.map((x) => x.item_version_id)
+      try {
+        await api.activateLaunchBatch(selected.id, { unchecked: ids(shown.unchecked), reported: ids(shown.reported) })
+      } catch (e) {
+        if (e.code !== 'REVIEW_WARNING') throw e
+        const now = { ...NONE, ...e.details }
+        setSelected((s) => ({ ...s, review_summary: now }))
+        setWarning(now)
+        return
+      }
       await load()
       await open(selected.id)
     })
+
+  const activate = () => {
+    if (lists.unchecked.length || lists.reported.length) {
+      setWarning(lists)
+      return
+    }
+    const n = selected.item_version_ids.length
+    const gaps = selected.coverage_passed ? '' : ' Coverage has not passed, so some exam areas may be thin.'
+    if (!window.confirm(`Make ${n} question(s) in "${selected.name}" live for learners now?${gaps}`)) return
+    goLive(NONE)
   }
 
   const rollback = () => {
@@ -333,6 +388,7 @@ export default function PsaLaunch() {
               <th scope="col">Status</th>
               <th scope="col">Items</th>
               <th scope="col">Coverage</th>
+              <th scope="col">Unchecked / reported at launch</th>
               <th scope="col">Created</th>
               <th scope="col">Activated</th>
               <th scope="col">
@@ -347,6 +403,7 @@ export default function PsaLaunch() {
                 <td>{STATUS_LABEL[b.status] ?? b.status}</td>
                 <td>{b.item_count}</td>
                 <td>{b.coverage_passed ? '✓ Passed' : b.gap_count === null ? 'Not validated' : `✗ ${b.gap_count} gap(s)`}</td>
+                <td>{b.review_counts ? `${b.review_counts.unchecked} / ${b.review_counts.reported}` : '—'}</td>
                 <td>{when(b.created_at)}</td>
                 <td>{when(b.activated_at)}</td>
                 <td>
@@ -358,7 +415,7 @@ export default function PsaLaunch() {
             ))}
             {data && !data.batches?.length ? (
               <tr>
-                <td colSpan={7} className="admin__muted">
+                <td colSpan={8} className="admin__muted">
                   No launch batches yet.
                 </td>
               </tr>
@@ -383,8 +440,46 @@ export default function PsaLaunch() {
           ) : null}
           <CoverageReport report={report} />
 
+          <h4>Review</h4>
+          {pending ? (
+            lists.unchecked.length || lists.reported.length ? (
+              <ReviewLists lists={lists} />
+            ) : (
+              <p>Every question has been checked and none has an open report.</p>
+            )
+          ) : selected.review_summary ? (
+            <p>
+              When this went live: {selected.review_summary.unchecked_count} unchecked, {selected.review_summary.reported_count} with open
+              reports.
+            </p>
+          ) : (
+            <p className="admin__muted">No review record.</p>
+          )}
+          {warning ? (
+            <div className="admin-alert" role="alertdialog" aria-labelledby="psa-launch-warning" tabIndex={-1} ref={warningRef}>
+              <p id="psa-launch-warning">
+                {warning.unchecked.length} question(s) have not been checked and {warning.reported.length} have open reports. They will go
+                live for learners with the rest.
+                {selected.coverage_passed ? '' : ' Coverage has not passed, so some exam areas may be thin.'}
+              </p>
+              <div className="psa-ed-rowactions">
+                <button type="button" className="admin-btn-issue admin-btn-issue--ghost" onClick={() => setWarning(null)}>
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  className="admin-btn-issue admin-btn-issue--danger"
+                  disabled={busy === 'activate'}
+                  onClick={() => goLive(warning)}
+                >
+                  {busy === 'activate' ? 'Activating…' : 'Activate anyway'}
+                </button>
+              </div>
+            </div>
+          ) : null}
+
           <div className="psa-ed-rowactions">
-            {selected.status === 'draft' || selected.status === 'validated' ? (
+            {pending && !warning ? (
               <button type="button" className="admin-btn-issue" disabled={busy === 'activate'} onClick={activate}>
                 {busy === 'activate' ? 'Activating…' : 'Activate'}
               </button>

@@ -3,6 +3,7 @@ import { Link, useOutletContext, useParams } from 'react-router-dom'
 import LoadingScreen from '../../../components/loading/LoadingScreen'
 import '../Admin.css'
 import * as api from './psaAdminApi'
+import { reviewCounts } from './reviewCounts'
 
 /** One import's report (T159): counts and every line's outcome. */
 export default function PsaImportBatchPage() {
@@ -34,6 +35,7 @@ export default function PsaImportBatchPage() {
         {batch.target_env ? ` · ${batch.target_env}` : ''} · {batch.created_count} created · {batch.skipped_unchanged_count} unchanged ·{' '}
         {batch.error_count} rejected · {batch.status === 'undone' ? `undone (${batch.undo_reason || ''})` : 'applied'}
       </p>
+      <p>Review: {reviewCounts(batch.review)}</p>
       <div className="admin-card">
         <table className="psa-ed-table">
           <thead>

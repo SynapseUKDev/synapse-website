@@ -31,6 +31,9 @@ export default function PsaItemEditorPage() {
   const allowed = !!(caps.can_manage_psa || caps.is_admin || ctx.user?.is_admin)
   const isNew = !itemId
   const newType = searchParams.get('type')
+  // Set when the editor was opened from a report, and kept while moving between versions.
+  const reportId = searchParams.get('report')
+  const reportQuery = reportId ? `&report=${encodeURIComponent(reportId)}` : ''
 
   const [item, setItem] = useState(null)
   const [version, setVersion] = useState(null)
@@ -156,7 +159,15 @@ export default function PsaItemEditorPage() {
     if (!window.confirm('Delete this draft? This cannot be undone.')) return
     setBusy(true)
     try {
-      const out = await api.deleteVersion(version.version_id)
+      let out
+      try {
+        out = await api.deleteVersion(version.version_id)
+      } catch (e) {
+        if (e.code !== 'DRAFT_HAS_REPORTS') throw e
+        const text = `This draft has ${e.details?.reports ?? 'some'} report(s). Delete it and move the reports to the audit log?`
+        if (!window.confirm(text)) return
+        out = await api.deleteVersion(version.version_id, { confirmReports: true })
+      }
       if (out.item_deleted) navigate('/dashboard/admin', { replace: true })
       else navigate(`/dashboard/admin/psa/items/${itemId}`, { replace: true })
     } catch (e) {
@@ -170,7 +181,7 @@ export default function PsaItemEditorPage() {
     setBusy(true)
     try {
       const out = await api.openDraft(itemId)
-      navigate(`/dashboard/admin/psa/items/${itemId}?v=${out.version_id}`)
+      navigate(`/dashboard/admin/psa/items/${itemId}?v=${out.version_id}${reportQuery}`)
     } catch (e) {
       setError(e.message)
     } finally {
@@ -284,6 +295,19 @@ export default function PsaItemEditorPage() {
         <div>
           <div className="admin__muted">
             <Link to="/dashboard/admin">Admin</Link> › PSA › {form.external_id}
+            {reportId ? (
+              <>
+                {' · '}
+                <Link
+                  to={`/dashboard/admin?tab=psa&psa=reports${reportQuery}`}
+                  onClick={(e) => {
+                    if (dirty && !window.confirm('Leave without saving your changes?')) e.preventDefault()
+                  }}
+                >
+                  Back to report
+                </Link>
+              </>
+            ) : null}
           </div>
           <h1 className="admin__title">
             {form.external_id} <span className="psa-ed-type">{TYPE_LABELS[type]}</span>

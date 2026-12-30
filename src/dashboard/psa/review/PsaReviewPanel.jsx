@@ -4,7 +4,7 @@ import Breakdown from './Breakdown'
 import FeedbackRows from './FeedbackRows'
 
 const TABS = ['Quick', 'Detailed', 'ELI5']
-const OUTCOME_WORDS = { correct: 'correct', incorrect: 'incorrect', dangerous: 'unsafe', ineffective: 'ineffective', acceptable: 'acceptable' }
+const OUTCOME_WORDS = { correct: 'correct', incorrect: 'incorrect', dangerous: 'unsafe', ineffective: 'ineffective', acceptable: 'acceptable', not_judged: 'not judged' }
 
 function statusClass(review) {
   if (review.state === 'pending_review') return ''
@@ -22,12 +22,14 @@ function statusIcon(review) {
 
 /**
  * Review box (T080), rendered only from the server's released review payload. The status bar
- * always has words (FR-051); Quick / Detailed / ELI5 switch the explanation depth.
+ * always has words (FR-051); Quick / Detailed / ELI5 switch the explanation depth. Reviewers also get
+ * the key when no rule covers their answer (`no_rule_for_answer`, spec 002).
  */
-export default function PsaReviewPanel({ review, options = [], rows = [], onDiscussion, onReport }) {
-  const [tab, setTab] = useState('Quick')
+export default function PsaReviewPanel({ review, options = [], rows = [], onDiscussion, onReport, initialTab = 'Quick' }) {
+  const [tab, setTab] = useState(initialTab)
   if (!review) return null
-  const pending = review.state === 'pending_review'
+  const noRule = !!review.no_rule_for_answer
+  const pending = review.state === 'pending_review' && !noRule
   const explanations = review.explanations || {}
   const letter = (id) => {
     const i = options.findIndex((o) => o.option_id === id)
@@ -113,7 +115,7 @@ export default function PsaReviewPanel({ review, options = [], rows = [], onDisc
                 {review.expected.display}
               </p>
             ) : null}
-            {review.item_type === 'PWS' || review.item_type === 'REV' ? <Breakdown items={review.breakdown} /> : null}
+            {!noRule && (review.item_type === 'PWS' || review.item_type === 'REV') ? <Breakdown items={review.breakdown} /> : null}
             {tab === 'Detailed' ? (
               <>
                 <FeedbackRows title="Why each option fits or does not" rows={optionRows} />

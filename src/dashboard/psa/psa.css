@@ -730,6 +730,8 @@ html[data-theme="dark"] .psa-root {
 }
 .psa-root .seg {
   display: inline-flex;
+  /* The practice and mock pages set a fixed height on their own .seg. */
+  height: auto;
   border: 1px solid var(--line);
   border-radius: 8px;
   overflow: hidden;
