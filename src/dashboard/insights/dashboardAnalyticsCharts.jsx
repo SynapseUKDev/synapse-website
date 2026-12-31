@@ -126,38 +126,36 @@ export function buildDemoTrend() {
 }
 
 /**
- * Rolling 7-day Questions bar chart.
- * Each bar = actual questions answered on that calendar day.
- * Bars for days with no data are shown as empty (ghosted).
+ * Rolling 7-day Questions line chart, drawn like the Accuracy and Time charts.
+ * A day with no activity is a day with 0 questions, so the line runs along the baseline there.
  */
 export function renderQuestionsChart(days7, idPrefix = '') {
   const gid = `${idPrefix}q7-gradient`
+  const color = 'var(--syn-cyan, #0891b2)'
   const w = 400
   const h = 220
   const pad = { top: 20, right: 16, bottom: 36, left: 38 }
   const innerW = w - pad.left - pad.right
   const innerH = h - pad.top - pad.bottom
-  const n = days7.length
-  const vals = days7.map((d) => d.questions_answered ?? 0)
-  const maxVal = Math.max(1, ...vals)
-  const barW = Math.floor((innerW / n) * 0.58)
-  const gap = innerW / n
+  const gap = innerW / Math.max(days7.length - 1, 1)
   const baselineY = pad.top + innerH
-
-  // Nice y-axis ticks
-  const niceMax = Math.ceil(maxVal / 5) * 5 || 5
+  const vals = days7.map((d) => d.questions_answered ?? 0)
+  const niceMax = Math.ceil(Math.max(1, ...vals) / 5) * 5
   const yTicks = [0, Math.round(niceMax / 2), niceMax]
+
+  const pts = vals.map((v, i) => [pad.left + i * gap, pad.top + (1 - v / niceMax) * innerH])
+  const pathD = pts.map(([x, y], i) => `${i === 0 ? 'M' : 'L'} ${x} ${y}`).join(' ')
+  const areaD = pts.length ? `${pathD} L ${pts[pts.length - 1][0]} ${baselineY} L ${pts[0][0]} ${baselineY} Z` : ''
 
   return (
     <svg viewBox={`0 0 ${w} ${h}`} width="100%" height="100%" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Questions answered — last 7 days">
       <defs>
         <linearGradient id={gid} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="var(--syn-cyan, #0891b2)" stopOpacity={1} />
-          <stop offset="100%" stopColor="var(--syn-cyan, #0891b2)" stopOpacity={0.55} />
+          <stop offset="0%" stopColor={color} stopOpacity={0.28} />
+          <stop offset="100%" stopColor={color} stopOpacity={0} />
         </linearGradient>
       </defs>
       <rect x={0} y={0} width={w} height={h} fill="transparent" />
-      {/* Grid lines */}
       {yTicks.map((tick) => {
         const y = pad.top + (1 - tick / niceMax) * innerH
         return (
@@ -165,52 +163,27 @@ export function renderQuestionsChart(days7, idPrefix = '') {
             stroke="var(--syn-border, #e2e8f0)" strokeWidth={1} strokeDasharray={tick === 0 ? '' : '3 3'} />
         )
       })}
-      {/* Y-axis labels */}
       {yTicks.map((tick) => {
         const y = pad.top + (1 - tick / niceMax) * innerH
-        return (
-          <text key={tick} x={pad.left - 6} y={y + 4} fontSize={9} fill="var(--syn-muted)" textAnchor="end">{tick}</text>
-        )
+        return <text key={tick} x={pad.left - 6} y={y + 4} fontSize={9} fill="var(--syn-muted)" textAnchor="end">{tick}</text>
       })}
-      {/* Bars */}
+      {areaD && <path d={areaD} fill={`url(#${gid})`} />}
+      {pts.length > 0 && <path d={pathD} fill="none" stroke={color} strokeWidth={2.5} strokeLinejoin="round" strokeLinecap="round" />}
       {days7.map((d, i) => {
-        const cx = pad.left + i * gap + gap / 2
-        const x = cx - barW / 2
-        const v = d.questions_answered ?? 0
-        const hasData = d.questions_answered != null
-        const barH = hasData && v > 0 ? (v / niceMax) * innerH : 0
-        const barY = baselineY - barH
-        const tooltip = `${d.label}: ${hasData ? `${v} question${v === 1 ? '' : 's'}` : 'No data'}`
+        const v = vals[i]
+        const [x, y] = pts[i]
         return (
           <g key={d.date}>
-            {/* Ghost bar for missing/zero days */}
-            {(!hasData || v === 0) && (
-              <rect x={x} y={pad.top} width={barW} height={innerH}
-                fill="var(--syn-border, #e2e8f0)" opacity={0.35} rx={3}>
-                <title>{tooltip}</title>
-              </rect>
-            )}
-            {/* Data bar */}
-            {hasData && v > 0 && (
-              <rect x={x} y={barY} width={barW} height={barH}
-                fill={`url(#${gid})`} rx={3}>
-                <title>{tooltip}</title>
-              </rect>
-            )}
-            {/* Value label above bar */}
-            {hasData && v > 0 && (
-              <text x={cx} y={barY - 4} fontSize={8.5} fill="var(--syn-cyan, #0891b2)" textAnchor="middle" fontWeight="600">{v}</text>
-            )}
+            <circle cx={x} cy={y} r={5} fill="#fff" stroke={color} strokeWidth={2.5}>
+              <title>{`${d.label}: ${v} question${v === 1 ? '' : 's'}`}</title>
+            </circle>
+            {v > 0 && <text x={x} y={y - 9} fontSize={8.5} fill={color} textAnchor="middle" fontWeight="600">{v}</text>}
           </g>
         )
       })}
-      {/* X-axis labels */}
-      {days7.map((d, i) => {
-        const cx = pad.left + i * gap + gap / 2
-        return (
-          <text key={d.date} x={cx} y={h - 8} fontSize={8.5} fill="var(--syn-muted)" textAnchor="middle">{d.label}</text>
-        )
-      })}
+      {days7.map((d, i) => (
+        <text key={d.date} x={pad.left + i * gap} y={h - 8} fontSize={8.5} fill="var(--syn-muted)" textAnchor="middle">{d.label}</text>
+      ))}
     </svg>
   )
 }
